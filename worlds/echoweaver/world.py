@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Archipelago-EchoWeaver Authors
+
 from collections.abc import Mapping
 from typing import Any
 

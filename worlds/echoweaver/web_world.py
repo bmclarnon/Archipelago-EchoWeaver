@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Archipelago-EchoWeaver Authors
+
 from BaseClasses import Tutorial
 from world.AutoWorld import WebWorld
 
