@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from BaseClasses import Entrance, Region
+from BaseClasses import Entrance, Region as APRegion
+
+from .constants import Region
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
-
 
 def create_and_connect_regions(world: EchoWeaverWorld) -> None:
     """Adds all regions and region connections to the multiworld."""
@@ -19,123 +20,257 @@ def create_and_connect_regions(world: EchoWeaverWorld) -> None:
 
 def _create_all_regions(world: EchoWeaverWorld) -> None:
     """Adds all regions to the multiworld."""
-    region_names = [
-        "Above Cathedral Entrance 1",
-        "Above Cathedral Entrance 2",
-        "Above Cathedral Entrance 3",
-        "Access Elevator",
-        "Advanced Research",
-        "Assembly",
-        "Cathedral Back",
-        "Cathedral Courtyard",
-        "Cathedral Depths Loop",
-        "Cathedral Depths Loop Exit",
-        "Cathedral Secret",
-        "Central Lake",
-        "Depths Anchor Node",
-        "Depths Corpse",
-        "Depths Grave",
-        "East Lake",
-        "East Lake Tunnel",
-        "Emergence",
-        "Forgotten Annex",
-        "Lower Access Elevator Shaft",
-        "Lower Chapel",
-        "Ocean",
-        "Old Quarry Road 1",
-        "Old Quarry Road 2",
-        "Prison Block",
-        "Prison Cell 1",
-        "Prison Cell 3",
-        "Prison Cell 4",
-        "Prototype Node",
-        "Refuge",
-        "Relic Door",
-        "Reservoir",
-        "Sky",
-        "Sky Corpse",
-        "Spillways 1",
-        "Spillways 2",
-        "Spillways 3",
-        "Spillways 4",
-        "Spillways Access 1",
-        "Spillways Access 2",
-        "Spillways Access 3",
-        "Spillways Anchor Node",
-        "Spillways Corpse",
-        "Tutorial",
-        "Wash Plinth",
-        "West Lake",
-        "Upper Cathedral",
-        "Upper Cathedral Back",
-        "Upper Wash",
-        "Vestry",
-        "Vivary",
-        "Windmill 103",
-        "Windmill 103 Access",
-    ]
-    world.multiworld.regions += [Region(name, world.player, world.multiworld) for name in region_names]
+    world.multiworld.regions += [APRegion(r, world.player, world.multiworld) for r in Region]
 
 
 def _connect_regions(world: EchoWeaverWorld) -> None:
     """Updates regions with their connections."""
-    connections = {
-        "Above Cathedral Entrance 1": [
-            "Above Cathedral Entrance 2",
-            "Cathedral Courtyard",
+    for src, destinations in {
+        Region.ACCESS_ELEVATOR: [
+            Region.ACCESS_ELEVATOR_SHAFT_BOTTOM,
+            Region.LAKE_EAST,
+            Region.SPILLWAYS_ACCESS_2,
         ],
-        "Above Cathedral Entrance 2": [
-            "Above Cathedral Entrance 1",
-            "Above Cathedral Entrance 3",
+        Region.ACCESS_ELEVATOR_SHAFT_BOTTOM: [
+            Region.ACCESS_ELEVATOR,
+            Region.LAKE_EAST,
+            Region.SPILLWAYS_1,
         ],
-        "Above Cathedral Entrance 3": ["Above Cathedral Entrance 2"],
-        "Access Elevator": [
-            "East Lake",
-            "Lower Access Elevator Shaft",
-            "Spillways Access 2",
+        Region.ACCESS_ELEVATOR_TOP: [
+            Region.ACCESS_ELEVATOR,
+            Region.LAKE_EAST,
         ],
-        "Advanced Research": [
-            "Assembly",
+        Region.ADVANCED_RESEARCH: [
+            Region.ASSEMBLY,
+            Region.ASSEMBLY_GATE,
         ],
-        "Assembly": [
-            "Advanced Research",
-            "Cathedral Back",
-            "Lower Chapel",
-            "Ocean",
-            "Prototype Node",
-            "Refuge",
-            "Spillways Access 1",
-            "Tutorial",
+        Region.ASSEMBLY: [
+            Region.ADVANCED_RESEARCH,
+            Region.ASSEMBLY_GATE,
+            Region.CATHEDRAL_BACK,
+            Region.LAKE_WEST,
+            Region.OCEAN,
+            Region.PROTOTYPE_NODE,
+            Region.REFUGE,
+            Region.SPILLWAYS_ACCESS_1,
+       ],
+        Region.CATHEDRAL_BACK: [
+            Region.CATHEDRAL_MAIN,
+            Region.CATHEDRAL_UPPER_BACK,
+            Region.PRISON_BLOCK,
         ],
-        "Cathedral Back": [
-            "Upper Cathedral Back",
-            "Prison Block",
-            # TODO: can you get key to get to Cathedral Secret or Cathedral Courtyard?\
+        Region.CATHEDRAL_COURTYARD: [
+            Region.CATHEDRAL_ENTRANCE_1,
+            Region.CATHEDRAL_MAIN,
+            Region.PATERNOST,
+            Region.WASH_EAST,
         ],
-        "Cathedral Courtyard": [
-            "Above Cathedral Entrance 1",
-            "Cathedral Back",
-            "Cathedral Depths Loop",
-            "Cathedral Depths Loop Exit",
-            "Forgotten Annex",
-            # TODO: This is too complicated...
-            "Cathedral Secret",
-            "Emergence",
-            "Lower Chapel",
-            "Upper Cathedral",
-            # TODO: Need another region in the center of the cathedral?
-            # TODO: Need regions for the moving room to simplify region connections? Or not, since there's also jumping between floors...
+        Region.CATHEDRAL_DEPTHS_ANCHOR_NODE: [
+            Region.CATHEDRAL_DEPTHS_CORPSE,
+            Region.PATERNOST_BOTTOM,
         ],
-        "Cathedral Depths Loop": [
-
+        Region.CATHEDRAL_DEPTHS_CORPSE: [
+            Region.PATERNOST_BOTTOM,
         ],
-        "Spillways Access 1": [
-            "Assembly",
-            "Upper Cathedral",
-            "Spillways Access 2",
+        Region.CATHEDRAL_DEPTHS_GRAVE: [
+            Region.PATERNOST_BOTTOM,
         ],
-    }
-    for src, destinations in connections.items():
+        Region.CATHEDRAL_DEPTHS_LOOP: [
+            Region.PATERNOST,
+            Region.CATHEDRAL_DEPTHS_LOOP_EXIT,
+        ],
+        Region.CATHEDRAL_DEPTHS_LOOP_EXIT: [
+            # NOTE: We exclude PATERNOST since the LOOP_EXIT is accessible from
+            # below. If this becomes a problem, we'll need a better way to
+            # represent the Paternost movement.
+            Region.PATERNOST_BOTTOM,
+        ],
+        Region.CATHEDRAL_ENTRANCE_1: [
+            Region.CATHEDRAL_COURTYARD,
+            Region.CATHEDRAL_ENTRANCE_2,
+        ],
+        Region.CATHEDRAL_ENTRANCE_2: [
+            Region.CATHEDRAL_ENTRANCE_1,
+            Region.CATHEDRAL_ENTRANCE_3,  # Maybe?
+        ],
+        Region.CATHEDRAL_ENTRANCE_3: [
+            Region.CATHEDRAL_ENTRANCE_2,
+        ],
+        Region.CATHEDRAL_MAIN: [
+            Region.CATHEDRAL_BACK,
+            Region.CATHEDRAL_COURTYARD,
+            Region.PATERNOST,
+            Region.PRISON_BLOCK,
+            Region.PRISON_CELL_4,
+        ],
+        Region.CATHEDRAL_UPPER: [
+            Region.CATHEDRAL_UPPER_BACK,
+            Region.PATERNOST,
+        ],
+        Region.CATHEDRAL_UPPER_BACK: [
+            Region.CATHEDRAL_UPPER,
+            Region.CATHEDRAL_BACK,
+        ],
+        Region.FORGOTTEN_ANNEX: [
+            Region.PATERNOST_BOTTOM,
+        ],
+        Region.LAKE_CENTRAL: [
+            Region.ACCESS_ELEVATOR_TOP,
+            Region.LAKE_EAST,
+            Region.LAKE_WEST,
+        ],
+        Region.LAKE_EAST: [
+            Region.ACCESS_ELEVATOR_TOP,
+            Region.REFUGE,
+            Region.LAKE_CENTRAL,
+            Region.VESTRY,
+        ],
+        Region.LAKE_WEST: [
+            Region.LAKE_CENTRAL,
+            Region.RESERVOIR,
+        ],
+        Region.LOWER_CHAPEL: [
+            Region.ASSEMBLY_GATE,
+            # TODO: Review whether this is sufficient...
+            Region.CATHEDRAL_DEPTHS_LOOP,
+            Region.WASH_EAST,
+        ],
+        Region.OCEAN: [
+            # Corpse warping can be ignored since it only provides access to an
+            # already-accessible location.
+            Region.ASSEMBLY,
+            Region.CATHEDRAL_DEPTHS_CORPSE,
+            Region.LAKE_CENTRAL,
+            Region.LOWER_CHAPEL,
+            Region.SKY_CORPSE,
+            Region.SPILLWAYS_CORPSE,
+            Region.VIVARY,
+        ],
+        Region.OLD_QUARRY_ROAD_LOWER: [
+            Region.OLD_QUARRY_ROAD_UPPER,
+            Region.REFUGE,
+        ],
+        Region.OLD_QUARRY_ROAD_UPPER: [
+            Region.SKY_CORPSE,
+        ],
+        Region.PATERNOST: [
+            Region.CATHEDRAL_COURTYARD,
+            Region.CATHEDRAL_DEPTHS_LOOP,
+            Region.CATHEDRAL_ENTRANCE_3,
+            Region.CATHEDRAL_MAIN,
+            Region.CATHEDRAL_UPPER,
+            Region.LOWER_CHAPEL,
+            Region.PATERNOST_BOTTOM,
+            Region.PRISON_CELL_1,
+        ],
+        Region.PATERNOST_BOTTOM: [
+            Region.CATHEDRAL_DEPTHS_ANCHOR_NODE,
+            Region.CATHEDRAL_DEPTHS_CORPSE,
+            Region.CATHEDRAL_DEPTHS_GRAVE,
+            Region.CATHEDRAL_DEPTHS_LOOP_EXIT,
+            Region.FORGOTTEN_ANNEX,
+        ],
+        Region.PRISON_BLOCK: [
+            Region.CATHEDRAL_BACK,
+            Region.PRISON_CELL_1,
+            Region.PRISON_CELL_3,
+            Region.PRISON_CELL_4,
+        ],
+        Region.PRISON_CELL_1: [
+            Region.PRISON_BLOCK,
+            Region.PRISON_CELL_3,
+        ],
+        Region.PRISON_CELL_3: [
+            Region.PRISON_BLOCK,
+        ],
+        Region.PRISON_CELL_4: [
+            # NOT PRISON_BLOCK since the path is blocked if brought by Verrik.
+            Region.CATHEDRAL_MAIN,
+        ],
+        Region.PROTOTYPE_NODE: [
+            Region.ASSEMBLY_GATE,
+        ],
+        Region.REFUGE: [
+            Region.ASSEMBLY,
+            Region.LAKE_EAST,
+            Region.OLD_QUARRY_ROAD_LOWER,
+            Region.WASH_WEST,
+            Region.VESTRY,
+        ],
+        Region.RESERVOIR: [
+            Region.LAKE_WEST,
+        ],
+        Region.SKY: [
+            Region.SKY_CORPSE,
+            Region.WINDMILL_103_ACCESS,
+        ],
+        Region.SKY_CORPSE: [
+            Region.OLD_QUARRY_ROAD_UPPER,
+            Region.SKY,
+        ],
+        Region.SPILLWAYS_1: [
+            Region.ACCESS_ELEVATOR_SHAFT_BOTTOM,
+            Region.SPILLWAYS_2,
+            Region.SPILLWAYS_3,
+            Region.SPILLWAYS_ACCESS_3,
+        ],
+        Region.SPILLWAYS_2: [
+            Region.SPILLWAYS_3,
+        ],
+        Region.SPILLWAYS_3: [
+            Region.SPILLWAYS_1,
+            Region.SPILLWAYS_4,
+        ],
+        Region.SPILLWAYS_4: [
+            Region.SPILLWAYS_1,
+            Region.SPILLWAYS_2,
+            Region.SPILLWAYS_3,
+            Region.SPILLWAYS_ANCHOR_NODE,
+        ],
+        Region.SPILLWAYS_ACCESS_1: [
+            Region.ASSEMBLY,
+            Region.CATHEDRAL_UPPER,
+            Region.SPILLWAYS_ACCESS_2,
+        ],
+        Region.SPILLWAYS_ACCESS_2: [
+            Region.ACCESS_ELEVATOR,
+            Region.SPILLWAYS_ACCESS_1,
+            Region.SPILLWAYS_ACCESS_3,
+        ],
+        Region.SPILLWAYS_ACCESS_3: [
+            Region.SPILLWAYS_1,
+            Region.SPILLWAYS_ACCESS_2,
+        ],
+        Region.SPILLWAYS_ANCHOR_NODE: [
+            Region.SPILLWAYS_4,
+            Region.SPILLWAYS_CORPSE,
+        ],
+        Region.SPILLWAYS_CORPSE: [
+            Region.SPILLWAYS_ANCHOR_NODE,
+        ],
+        Region.VESTRY: [
+            Region.LAKE_EAST,
+            Region.REFUGE,
+        ],
+        Region.WASH_EAST: [
+            Region.CATHEDRAL_COURTYARD,
+            Region.WASH_PLATEAU,
+        ],
+        Region.WASH_PLATEAU: [
+            Region.WASH_EAST,
+            Region.WASH_WEST,
+            Region.WINDMILL_103,
+        ],
+        Region.WINDMILL_103: [
+            Region.SKY,
+            Region.WASH_EAST,
+            Region.WINDMILL_103_ACCESS,
+        ],
+        Region.WINDMILL_103_ACCESS: [
+            Region.SKY,
+            Region.WINDMILL_103,
+        ],
+    }.items():
         src_region = world.get_region(src)
         for dst in destinations:
             src_region.connect(world.get_region(dst), f"{src} to {dst}")

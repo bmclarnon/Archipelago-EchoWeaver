@@ -6,7 +6,7 @@ from typing import Any
 
 from worlds.AutoWorld import World
 
-from . import items, locations, regions, puzzles, rules, web_world
+from . import constants, items, locations, regions, puzzles, rules, web_world
 from . import options as echoweaver_options
 
 class EchoWeaverWorld(World):
@@ -22,9 +22,12 @@ class EchoWeaverWorld(World):
     options: echoweaver_options.EchoWeaverOptions
 
     location_name_to_id = locations.LOCATION_NAME_TO_ID
-    item_name_to_id = items.ITEM_NAME_TO_ID
+    location_name_groups = locations.LOCATION_NAME_GROUPS
 
-    origin_region_name = "Assembly"
+    item_name_to_id = items.ITEM_NAME_TO_ID
+    item_name_groups = items.ITEM_NAME_GROUPS
+
+    origin_region_name = constants.Region.ASSEMBLY
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)

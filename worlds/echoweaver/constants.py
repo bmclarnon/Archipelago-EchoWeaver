@@ -1,0 +1,187 @@
+"""Constants used by multiple files."""
+
+import enum
+
+class Location(enum.StrEnum):
+	# Calcified Enth locations
+    DRAINED_RESERVOIR = "Drained Reservoir"
+    WEST_LAKE_CAVE = "West Lake Cave"
+    WEST_COMMS_PLINTH = "West Comms Plinth"
+    ABOVE_PUMPHOUSE = "Above Pumphouse"
+    NOVA_AT_LAKE = "Nova at Lake"
+    CENTRAL_LAKEBED = "Central Lakebed"
+    CENTRAL_COMMS_PLINTH = "Central Comms Plinth"
+    EAST_SHORE_SECRET = "East Shore Secret"
+    EAST_LAKE_TUNNEL = "East Lake Tunnel"
+    EAST_COMMS_PLINTH = "East Comms Plinth"
+    BELOW_EAST_COMMS = "Below East Comms"
+    FLOODED_ARBORETUM = "Flooded Arboretum"
+    VESTRY_SUPPLY_CRATE = "Vestry Supply Crate"
+    WASH_PLATEAU = "Wash Plateau"
+    WASH_PLINTH = "Wash Plinth"
+    ABOVE_CATHEDRAL_GATE = "Above Cathedral Gate"
+    CATHEDRAL_BALCONY = "Cathedral Balcony"
+    GREAT_LOOM_CONTROL_PLINTH = "Great Loom Control Plinth"
+    CATHEDRAL_GEAR_ROOM = "Cathedral Gear Room"
+    LOWER_CHAPEL_SECRET = "Lower Chapel Secret"
+    FORGOTTEN_ANNEX_PLINTH = "Forgotten Annex Plinth"
+    FORGOTTEN_ANNEX_SECRET = "Forgotten Annex Secret"
+    CATHEDRAL_DEPTHS_DARK_ROOM = "Cathedral Depths Dark Room"
+    CATHEDRAL_DEPTHS_SARCOPHAGI = "Cathedral Depths Sarcophagi"
+    CATHEDRAL_DEPTHS_PLINTH = "Cathedral Depths Plinth"
+    PRISON_BLOCK_PLINTH = "Prison Block Plinth"
+    ACCESS_ELEVATOR_PLINTH = "Access Elevator Plinth"
+    SPILLWAYS_PLINTH = "Spillways Plinth"
+    SPILLWAYS_UNLIT_TORCH_ROOM = "Spillways Unlit Torch Room"
+    ACCESS_ELEVATOR_SHAFT = "Access Elevator Shaft"
+    CENTRAL_SPILLWAYS_SPIKE_ROOM = "Central Spillways Spike Room"
+    ANCHOR_NODE_VERA_LEDGE = "Anchor Node Vera Ledge"
+    SPILLWAYS_LAKEBED_LEFT = "Spillways Lakebed Left"
+    SPILLWAYS_LAKEBED_CENTER = "Spillways Lakebed Center"
+    SPILLWAYS_LAKEBED_RIGHT = "Spillways Lakebed Right"
+    BACK_OF_SPILLWAYS_ACCESS_TUNNEL = "Back of Spillways Access Tunnel"
+    FRONT_OF_SPILLWAYS_ACCESS_TUNNEL = "Front of Spillways Access Tunnel"
+    END_OF_TUTORIAL_SECRET = "End of Tutorial Secret"
+    ASSEMBLY_PLINTH = "Assembly Plinth"
+    ASSEMBLY_PIT_LEFT = "Assembly Pit Left"
+    ASSEMBLY_GATE_CONTROL_PLINTH = "Assembly Gate Control Plinth"
+    PROTOTYPE_NODE_PLINTH = "Prototype Node Plinth"
+    LOWER_CHAPEL_SKYBRIDGE = "Lower Chapel Skybridge"
+    OLD_QUARRY_ROAD_PLINTH = "Old Quarry Road Plinth"
+    NEAR_OLD_QUARRY_ROAD_PLINTH = "Near Old Quarry Road Plinth"
+    WINDMILL_101_CLIMB = "Windmill 101 Climb"
+    EARLY_INITIATION_SITE_CLIMB = "Early Initiation Site Climb"
+    DRIFTING_QUARRY_PLINTH = "Drifting Quarry Plinth"
+    BELOW_DRIFTING_QUARRY_PLINTH = "Below Drifting Quarry Plinth"
+    INITIATION_SITE_PLINTH = "Initiation Site Plinth"
+    PROTOTYPE_NODE = "Prototype Node"
+
+    # Remnant of a Weaver locations
+    RESERVOIR_ENTRANCE = "Reservoir Entrance"
+    EAST_LAKE_DRAINABLE_CAVE = "East Lake Drainable Cave"
+    EAST_COMMS_ALCOVE = "East Comms Alcove"
+    VESTRY_SECRET = "Vestry Secret"
+    RECALL_TUTORIAL = "Recall Tutorial"
+    WASH_CAVE = "Wash Cave"
+    ABOVE_CATHEDRAL_ENTRANCE = "Above Cathedral Entrance"
+    PROTOTYPE_NODE_CRATES = "Prototype Node Crates"
+    ANCHOR_NODE_MERCY = "Anchor Node Mercy"
+    UPPER_RIGHT_PRISON_CELL = "Upper-Right Prison Cell"
+    SPILLWAYS_REMNANT_ROOM = "Spillways Remnant Room"
+    SPILLWAYS_CLOSET = "Spillways Closet"
+    MID_TUTORIAL_SECRET = "Mid-Tutorial Secret"
+    MONITORING_AND_OBSERVATION = "Monitoring & Observation"
+    ADVANCED_RESEARCH = "Advanced Research"
+    CENTRAL_CATHEDRAL_SECRET = "Central Cathedral Secret"
+    OLD_QUARRY_ROAD_BASECAMP = "Old Quarry Road Basecamp"
+    INITIATION_SITE_CLIMB_THORNY_SECRET = "Initiation Site Climb Thorny Secret"
+    WINDMILL_103_UNDERGROUND_SECRET = "Windmill 103 Underground Secret"
+    BELOW_INITIATION_SITE = "Below Initiation Site"
+
+    # Vestige of an Orator locations
+    BELOW_WEST_COMMS = "Below West Comms"
+    EAST_LAKE_FLOODABLE_CAVE = "East Lake Floodable Cave"
+    WAY_ABOVE_CATHEDRAL_ENTRANCE = "Way Above Cathedral Entrance"
+    CATHEDRAL_DEPTHS_GRAVE = "Cathedral Depths Grave"
+    CATHEDRAL_DEPTHS_LOCKED_ROOM = "Cathedral Depths Locked Room"
+    LOWER_RIGHT_PRISON_CELL = "Lower-Right Prison Cell"
+    OUTSIDE_RED_ROOM = "Outside Red Room"
+    LOWER_SPILLWAYS_SECRET = "Lower Spillways Secret"
+    LOCKER_6 = "Locker 6"
+    ASSEMBLY_PIT_RIGHT = "Assembly Pit Right"
+    WINDMILL_103_THORNY_SECRET = "Windmill 103 Thorny Secret"
+    INITIATION_SITE_CLIMB_MIDPOINT = "Initiation Site Climb Midpoint"
+
+    # Dewdrop of Enessa locations
+    TOWN_HERMIT = "Town Hermit"
+    VOS = "Vos"
+    NOVA_AT_Z = "Nova at Z"
+    TETSA = "Tetsa"
+
+
+class EventLocation(enum.StrEnum):
+    PUMPHOUSE = "Pumphouse"
+    RELIC_DOOR = "Relic Door"
+
+
+class Item(enum.StrEnum):
+    # Glaive abilities
+    GLAIVE = "Glaive"
+    RUPTURE = "Rupture"
+
+    # Revelations
+    REVELATION_OF_FOLDING = "Revelation of Folding"
+    REVELATION_OF_NEXUS = "Revelation of Nexus"
+    REVELATION_OF_AMPLIFICATION = "Revelation of Amplification"
+    REVELATION_OF_TWIN_SIGHT = "Revelation of Twin Sight"
+    REVELATION_OF_UNBINDING = "Revelation of Unbinding"
+
+    # Minor abilities
+    DOUBLE_JUMP = "Double Jump"
+    WALL_JUMP = "Wall Jump"
+    GRAPPLE = "Grapple"
+    GLIDE = "Glide"
+    THE_PATH = "The Path"
+
+    # Collectables
+    REMNANT = "Remant of a Weaver"
+    VESTIGE = "Vestige of an Orator"
+    DEWDROP = "Dewdrop of Enessa"
+    CALCIFIED_ENTH = "Calcified Enth"
+
+
+class Region(enum.StrEnum):
+    ACCESS_ELEVATOR = enum.auto()
+    ACCESS_ELEVATOR_SHAFT_BOTTOM = enum.auto()
+    ACCESS_ELEVATOR_TOP = enum.auto()
+    ADVANCED_RESEARCH = enum.auto()
+    ASSEMBLY = enum.auto()
+    ASSEMBLY_GATE = enum.auto()
+    CATHEDRAL_BACK = enum.auto()
+    CATHEDRAL_COURTYARD = enum.auto()
+    CATHEDRAL_DEPTHS_ANCHOR_NODE = enum.auto()
+    CATHEDRAL_DEPTHS_CORPSE = enum.auto()
+    CATHEDRAL_DEPTHS_GRAVE = enum.auto()
+    CATHEDRAL_DEPTHS_LOOP = enum.auto()
+    CATHEDRAL_DEPTHS_LOOP_EXIT = enum.auto()
+    CATHEDRAL_ENTRANCE_1 = enum.auto()
+    CATHEDRAL_ENTRANCE_2 = enum.auto()
+    CATHEDRAL_ENTRANCE_3 = enum.auto()
+    CATHEDRAL_MAIN = enum.auto()
+    CATHEDRAL_UPPER = enum.auto()
+    CATHEDRAL_UPPER_BACK = enum.auto()
+    FORGOTTEN_ANNEX = enum.auto()
+    LAKE_CENTRAL = enum.auto()
+    LAKE_EAST = enum.auto()
+    LAKE_WEST = enum.auto()
+    LOWER_CHAPEL = enum.auto()
+    OCEAN = enum.auto()
+    OLD_QUARRY_ROAD_LOWER = enum.auto()
+    OLD_QUARRY_ROAD_UPPER = enum.auto()
+    PATERNOST = enum.auto()
+    PATERNOST_BOTTOM = enum.auto()
+    PRISON_BLOCK = enum.auto()
+    PRISON_CELL_1 = enum.auto()
+    PRISON_CELL_3 = enum.auto()
+    PRISON_CELL_4 = enum.auto()
+    PROTOTYPE_NODE = enum.auto()
+    REFUGE = enum.auto()
+    RESERVOIR = enum.auto()
+    SKY = enum.auto()
+    SKY_CORPSE = enum.auto()
+    SPILLWAYS_1 = enum.auto()
+    SPILLWAYS_2 = enum.auto()
+    SPILLWAYS_3 = enum.auto()
+    SPILLWAYS_4 = enum.auto()
+    SPILLWAYS_ACCESS_1 = enum.auto()
+    SPILLWAYS_ACCESS_2 = enum.auto()
+    SPILLWAYS_ACCESS_3 = enum.auto()
+    SPILLWAYS_ANCHOR_NODE = enum.auto()
+    SPILLWAYS_CORPSE = enum.auto()
+    VESTRY = enum.auto()
+    WASH_EAST = enum.auto()
+    WASH_PLATEAU = enum.auto()
+    WASH_WEST = enum.auto()
+    WINDMILL_103 = enum.auto()
+    WINDMILL_103_ACCESS = enum.auto()
+    VIVARY = enum.auto()

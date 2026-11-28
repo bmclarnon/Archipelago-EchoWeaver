@@ -2,6 +2,7 @@
 # Copyright (c) 2026 The Archipelago-EchoWeaver Authors
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from Options import Choice, PerGameCommonOptions, OptionSet, Toggle
 
@@ -30,10 +31,21 @@ class Glide(Toggle):
 
 class LogicTricks(OptionSet):
     """Set various tricks for logic in Echo Weaver.
-    Format as a comma-separated list of "nice" names: ["??? Without True Sight", "???"].
+    Format as a comma-separated list of "nice" names: ["Dark Rooms Without True Sight", "???"].
     """
+
+    #class Trick(StrEnum):
+    #    def __new__(cls, code: int, value: str):
+    #        obj = int.__new__(cls, value)
+    #        obj._value_ = value
+    #        obj.code = code
+    #        return obj
+    #
+    #    DARK_ROOMS_WITHOUT_TRUE_SIGHT = (1, "Dark Rooms Without True Sight")
+
     display_name = "Logic Tricks"
-    valid_keys = ["??? Without True Sight", "???"]
+    #valid_keys = [t.value for t in Trick]
+    valid_keys = ["TODO"]
     valid_keys_casefold = True
 
 

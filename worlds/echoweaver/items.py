@@ -5,101 +5,122 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from BaseClasses import Item, ItemClassification
+from BaseClasses import Item as APItem, ItemClassification
+
+from .constants import Item
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
 ITEM_NAME_TO_ID = {
     # Glaive abilities, optionally progressive in this order.
-    "Glaive": 10,
-    "Rupture": 11,
+    Item.GLAIVE: 10,
+    Item.RUPTURE: 11,
 
     # Revelations.
-    "Revelation of Folding": 20,
-    "Revelation of Nexus": 21,
-    "Revelation of Amplification": 22,
-    "Revelation of Twin Sight": 23,
-    "Revelation of Unbinding": 24,
+    Item.REVELATION_OF_FOLDING: 20,
+    Item.REVELATION_OF_NEXUS: 21,
+    Item.REVELATION_OF_AMPLIFICATION: 22,
+    Item.REVELATION_OF_TWIN_SIGHT: 23,
+    Item.REVELATION_OF_UNBINDING: 24,
 
     # Minor abilities.
-    "Double Jump": 30,
-    "Wall Jump": 31,
-    "Grapple": 32,
-    "Glide": 33,
-    "The Path": 34,
+    Item.DOUBLE_JUMP: 30,
+    Item.WALL_JUMP: 31,
+    Item.GRAPPLE: 32,
+    Item.GLIDE: 33,
+    Item.THE_PATH: 34,
 
     # Collectables.
-    "Remnant of a Weaver": 40,
-    "Vestige of an Orator": 41,
-    "Dewdrop of Enessa": 42,
-    "Calcified Enth": 43,
+    Item.REMNANT: 40,
+    Item.VESTIGE: 41,
+    Item.DEWDROP: 42,
+    Item.CALCIFIED_ENTH: 43,
+}
+
+ITEM_NAME_GROUPS = {
+    "Glaive Abilities": {
+        Item.GLAIVE,
+        Item.RUPTURE,
+        Item.REVELATION_OF_FOLDING,
+    },
+    "Revelations": {
+        Item.REVELATION_OF_FOLDING,
+        Item.REVELATION_OF_NEXUS,
+        Item.REVELATION_OF_AMPLIFICATION,
+        Item.REVELATION_OF_TWIN_SIGHT,
+        Item.REVELATION_OF_UNBINDING,
+    },
+    "Movement Abilities": {
+        Item.DOUBLE_JUMP,
+        Item.WALL_JUMP,
+        Item.GRAPPLE,
+    },
 }
 
 _DEFAULT_ITEM_CLASSIFICATIONS = {
-    "Glaive": ItemClassification.progression,
-    "Rupture": ItemClassification.progression,
-    "Revelation of Folding": ItemClassification.progression,
-    "Revelation of Nexus": ItemClassification.progression,
-    "Revelation of Amplification": ItemClassification.progression,
-    "Revelation of Twin Sight": ItemClassification.progression,
-    "Revelation of Unbinding": ItemClassification.progression,
-    "Double Jump": ItemClassification.progression,
-    "Wall Jump": ItemClassification.progression,
-    "Grapple": ItemClassification.progression,
-    "Glide": ItemClassification.progression,
-    "The Path": ItemClassification.progression,
-    "Remnant of a Weaver": ItemClassification.useful,
-    "Vestige of an Orator": ItemClassification.useful,
-    "Dewdrop of Enessa": ItemClassification.useful,
-    "Calcified Enth": ItemClassification.filler,
+    Item.GLAIVE: ItemClassification.progression,
+    Item.RUPTURE: ItemClassification.progression,
+    Item.REVELATION_OF_FOLDING: ItemClassification.progression,
+    Item.REVELATION_OF_NEXUS: ItemClassification.progression,
+    Item.REVELATION_OF_AMPLIFICATION: ItemClassification.progression,
+    Item.REVELATION_OF_TWIN_SIGHT: ItemClassification.useful,
+    Item.REVELATION_OF_UNBINDING: ItemClassification.progression,
+    Item.DOUBLE_JUMP: ItemClassification.progression,
+    Item.WALL_JUMP: ItemClassification.progression,
+    Item.GRAPPLE: ItemClassification.progression,
+    Item.GLIDE: ItemClassification.progression,
+    Item.THE_PATH: ItemClassification.progression,
+    Item.REMNANT: ItemClassification.useful,
+    Item.VESTIGE: ItemClassification.useful,
+    Item.DEWDROP: ItemClassification.useful,
+    Item.CALCIFIED_ENTH: ItemClassification.filler,
 }
 
 
-class EchoWeaverItem(Item):
+class EchoWeaverItem(APItem):
     """Item subclass for Echo Weaver."""
     game = "Echo Weaver"
 
 
 def get_random_filler_item_name(world: EchoWeaverWorld) -> str:
     """Returns the name of a filler item."""
-    return "Calcified Enth"
+    return Item.CALCIFIED_ENTH
 
 
 def create_item(world: EchoWeaverWorld, name: str) -> EchoWeaverItem:
     """Creates a new EchoWeaverItem and sets its classification."""
     classification = _DEFAULT_ITEM_CLASSIFICATIONS[name]
-    # TODO: change Twin Sight if dark rooms aren't required?
     return EchoWeaverItem(name, classification, ITEM_NAME_TO_ID[name], world.player)
 
 
 def create_all_items(world: EchoWeaverWorld) -> None:
     """Adds all Echo Weaver items to the multiworld's itempool."""
-    itempool: list[Item] = [
-        world.create_item("Glaive"),
-        world.create_item("Rupture"),
-        world.create_item("Revelation of Folding"),
-        world.create_item("Revelation of Nexus"),
-        world.create_item("Revelation of Amplification"),
-        world.create_item("Revelation of Twin Sight"),
-        world.create_item("Revelation of Unbinding"),
-        world.create_item("Double Jump"),
-        world.create_item("The Path"),
-        world.create_item("Grapple"),
-        world.create_item("Wall Jump"),
+    itempool: list[APItem] = [
+        world.create_item(Item.GLAIVE),
+        world.create_item(Item.RUPTURE),
+        world.create_item(Item.REVELATION_OF_FOLDING),
+        world.create_item(Item.REVELATION_OF_NEXUS),
+        world.create_item(Item.REVELATION_OF_AMPLIFICATION),
+        world.create_item(Item.REVELATION_OF_TWIN_SIGHT),
+        world.create_item(Item.REVELATION_OF_UNBINDING),
+        world.create_item(Item.DOUBLE_JUMP),
+        world.create_item(Item.WALL_JUMP),
+        world.create_item(Item.GRAPPLE),
+        world.create_item(Item.THE_PATH),
     ] + [
-        world.create_item("Remnant of a Weaver")
+        world.create_item(Item.REMNANT)
         for _ in range(20)
     ] + [
-        world.create_item("Vestige of an Orator")
+        world.create_item(Item.VESTIGE)
         for _ in range(12)
     ] + [
-        world.create_item("Dewdrop of Enessa")
+        world.create_item(Item.DEWDROP)
         for _ in range(4)
     ]
 
     if world.options.glide:
-        itempool.append(world.create_item("Glide"))
+        itempool.append(world.create_item(Item.GLIDE))
 
     unfilled_locations = len(world.multiworld.get_unfilled_locations(world.player))
     itempool += [world.create_filler() for _ in range(unfilled_locations - len(itempool))]
