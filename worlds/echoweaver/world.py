@@ -6,7 +6,7 @@ from typing import Any
 
 from worlds.AutoWorld import World
 
-from . import items, locations, regions, rules, web_world
+from . import items, locations, regions, puzzles, rules, web_world
 from . import options as echoweaver_options
 
 class EchoWeaverWorld(World):
@@ -43,4 +43,7 @@ class EchoWeaverWorld(World):
         return items.get_random_filler_item_name(self)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
-        return self.options.as_dict("goal")
+        return self.options.as_dict("goal") | {
+            "keypads": puzzles.get_keypads(self.random),
+            "frequencies": puzzles.get_frequencies(self.random),
+        }
