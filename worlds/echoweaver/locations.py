@@ -125,18 +125,22 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
     def get_location_names_with_ids(location_names: list[str]) -> dict[str, int | None]:
         return {name: LOCATION_NAME_TO_ID[name] for name in location_names}
 
-    world.get_region("Reservoir").add_locations(
-        get_location_names_with_ids(
-            ["???"]
-        ),
-        EchoWeaverLocation
-    )
+    #world.get_region("Reservoir").add_locations(
+    #    get_location_names_with_ids(
+    #        ["???"]
+    #    ),
+    #    EchoWeaverLocation
+    #)
+    world.get_region("Assembly").add_locations(LOCATION_NAME_TO_ID, EchoWeaverLocation)
 
 
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
-    world.get_region("???").add_event(
-        "Pumphouse", "Pumphouse Fixed", location_type=EchoWeaverLocation, item_type=items.EchoWeaverItem
-    )
+    #world.get_region("???").add_event(
+    #    "Pumphouse", "Pumphouse Fixed", location_type=EchoWeaverLocation, item_type=items.EchoWeaverItem
+    #)
 
     # TODO: Add victory condition.
+    world.get_region("Assembly").add_event(
+        "Relic Door", "Victory", location_type=EchoWeaverLocation, item_type=items.EchoWeaverItem
+    )

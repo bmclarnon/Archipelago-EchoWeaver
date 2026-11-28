@@ -4,7 +4,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from world.AutoWorld import World
+from worlds.AutoWorld import World
 
 from . import items, locations, regions, rules, web_world
 from . import options as echoweaver_options

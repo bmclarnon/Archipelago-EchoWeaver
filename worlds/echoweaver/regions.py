@@ -88,7 +88,7 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
             "Above Cathedral Entrance 1",
             "Above Cathedral Entrance 3",
         ],
-        "Above Cathredral Entrance 3": ["Above Cathedral Entrance 2"],
+        "Above Cathedral Entrance 3": ["Above Cathedral Entrance 2"],
         "Access Elevator": [
             "East Lake",
             "Lower Access Elevator Shaft",
@@ -96,7 +96,6 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
         ],
         "Advanced Research": [
             "Assembly",
-            "Assembly Gate",
         ],
         "Assembly": [
             "Advanced Research",
@@ -130,13 +129,13 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
         "Cathedral Depths Loop": [
 
         ],
-        "Spillways Access Front": [
+        "Spillways Access 1": [
             "Assembly",
             "Upper Cathedral",
-            "Spillways Access Back",
+            "Spillways Access 2",
         ],
     }
-    for src, destinations in connections:
+    for src, destinations in connections.items():
         src_region = world.get_region(src)
         for dst in destinations:
             src_region.connect(world.get_region(dst), f"{src} to {dst}")

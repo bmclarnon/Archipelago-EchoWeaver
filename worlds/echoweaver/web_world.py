@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The Archipelago-EchoWeaver Authors
 
 from BaseClasses import Tutorial
-from world.AutoWorld import WebWorld
+from worlds.AutoWorld import WebWorld
 
 from .options import OPTION_GROUPS, OPTIONS_PRESETS
 
@@ -20,6 +20,8 @@ class EchoWeaverWebWorld(WebWorld):
             ["bmclarnon"],
         ),
     ]
+
+    bug_report_page = "https://github.com/bmclarnon/EchoWeaverAP/issues"
 
     option_groups = OPTION_GROUPS
     options_presets = OPTIONS_PRESETS
