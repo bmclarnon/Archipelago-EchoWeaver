@@ -64,6 +64,7 @@ LOCATION_NAME_TO_ID = {
     "C2f": 0x12f,
     "C30": 0x130,
     "C31": 0x131,
+    "C32": 0x132,
 
     # Remnant of a Weaver locations
     "Reservoir Entrance": 0x200,

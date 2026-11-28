@@ -13,8 +13,7 @@ if TYPE_CHECKING:
 ITEM_NAME_TO_ID = {
     # Glaive abilities, optionally progressive in this order.
     "Glaive": 10,
-    "Glaive Recall": 11,
-    "Rupture": 12,
+    "Rupture": 11,
 
     # Revelations.
     "Revelation of Folding": 20,
@@ -24,11 +23,11 @@ ITEM_NAME_TO_ID = {
     "Revelation of Unbinding": 24,
 
     # Minor abilities.
-    "Double Jump": 30,  # TODO: rename Anti-Grav Boost
-    "The Path": 31,
+    "Double Jump": 30,
+    "Wall Jump": 31,
     "Grapple": 32,
     "Glide": 33,
-    "Wall Jump": 34, # TODO: rename Mag Suit
+    "The Path": 34,
 
     # Collectables.
     "Remnant of a Weaver": 40,
@@ -39,7 +38,6 @@ ITEM_NAME_TO_ID = {
 
 _DEFAULT_ITEM_CLASSIFICATIONS = {
     "Glaive": ItemClassification.progression,
-    "Glaive Recall": ItemClassification.progression,
     "Rupture": ItemClassification.progression,
     "Revelation of Folding": ItemClassification.progression,
     "Revelation of Nexus": ItemClassification.progression,
@@ -47,10 +45,10 @@ _DEFAULT_ITEM_CLASSIFICATIONS = {
     "Revelation of Twin Sight": ItemClassification.progression,
     "Revelation of Unbinding": ItemClassification.progression,
     "Double Jump": ItemClassification.progression,
-    "The Path": ItemClassification.progression,
+    "Wall Jump": ItemClassification.progression,
     "Grapple": ItemClassification.progression,
     "Glide": ItemClassification.progression,
-    "Wall Jump": ItemClassification.progression,
+    "The Path": ItemClassification.progression,
     "Remnant of a Weaver": ItemClassification.useful,
     "Vestige of an Orator": ItemClassification.useful,
     "Dewdrop of Enessa": ItemClassification.useful,
@@ -79,7 +77,6 @@ def create_all_items(world: EchoWeaverWorld) -> None:
     """Adds all Echo Weaver items to the multiworld's itempool."""
     itempool: list[Item] = [
         world.create_item("Glaive"),
-        world.create_item("Glaive Recall"),
         world.create_item("Rupture"),
         world.create_item("Revelation of Folding"),
         world.create_item("Revelation of Nexus"),
