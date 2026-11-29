@@ -12,7 +12,7 @@ from .constants import Item
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
-ITEM_NAME_TO_ID = {
+_ITEM_NAME_TO_ID = {
     # Glaive abilities, optionally progressive in this order.
     Item.GLAIVE: 10,
     Item.RUPTURE: 11,
@@ -37,8 +37,9 @@ ITEM_NAME_TO_ID = {
     Item.DEWDROP: 42,
     Item.CALCIFIED_ENTH: 43,
 }
+ITEM_NAME_TO_ID = {k.value: v for k, v in _ITEM_NAME_TO_ID.items()}
 
-ITEM_NAME_GROUPS = {
+_ITEM_NAME_GROUPS = {
     "Glaive Abilities": {
         Item.GLAIVE,
         Item.RUPTURE,
@@ -57,6 +58,7 @@ ITEM_NAME_GROUPS = {
         Item.GRAPPLE,
     },
 }
+ITEM_NAME_GROUPS = {k: {i.value for i in v} for k, v in _ITEM_NAME_GROUPS.items()}
 
 _DEFAULT_ITEM_CLASSIFICATIONS = {
     Item.GLAIVE: ItemClassification.progression,

@@ -13,7 +13,7 @@ from .constants import EventItem, EventLocation, Location, Region
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
-LOCATION_NAME_TO_ID = {
+_LOCATION_NAME_TO_ID = {
 	# Calcified Enth locations
     Location.DRAINED_RESERVOIR: 0x100,
     Location.WEST_LAKE_CAVE: 0x101,
@@ -109,8 +109,9 @@ LOCATION_NAME_TO_ID = {
     Location.NOVA_AT_Z: 0x402,
     Location.TETSA: 0x403,
 }
+LOCATION_NAME_TO_ID = {k.value: v for k, v in _LOCATION_NAME_TO_ID.items()}
 
-LOCATION_NAME_GROUPS = {
+_LOCATION_NAME_GROUPS = {
     # Location-based groups
     "Arboretum": {
         Location.FLOODED_ARBORETUM,
@@ -247,6 +248,7 @@ LOCATION_NAME_GROUPS = {
         Location.VOS,
     },
 }
+LOCATION_NAME_GROUPS = {k: {l.value for l in v} for k, v in _LOCATION_NAME_GROUPS.items()}
 
 
 class EchoWeaverLocation(APLocation):
