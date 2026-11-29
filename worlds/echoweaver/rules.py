@@ -310,10 +310,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             # To use grapple, you'd need break time for the first room to get past the jump from below
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with Recall, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST) |
-            (_CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE) |
+            # If starting with the Glaive, you'll need either two abilities
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
+            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
             # Or Break Time
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             # And you need wall Jump if you have double jump
@@ -328,10 +328,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             # To use grapple, you'd need break time for the first room to get past the jump from below
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with Recall, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST) |
-            (_CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE) |
+            # If starting with the Glaive, you'll need either two abilities
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
+            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
             # Or Break Time
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             # And you need wall Jump if you have double jump
@@ -346,10 +346,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             # To use grapple, you'd need break time for the first room to get past the jump from below
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with Recall, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST) |
-            (_CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE) |
+            # If starting with the Glaive, you'll need either two abilities
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
+            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
             # Or Break Time
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             # And you need wall Jump if you have double jump
@@ -537,9 +537,9 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.LOWER_CHAPEL_SKYBRIDGE,
             # Make it past the Door, then go down, either rupture or break burst
-            (_HAS_OCEAN & _HAS_RUPTURE) |
+            (_HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_BURST & _CAN_BREAK_TIME) |
-            (_HAS_RUPTURE & _HAS_FOLD)
+            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
         ),
         (
             Location.OLD_QUARRY_ROAD_PLINTH,
@@ -894,10 +894,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             # Alt to use grapple, you'd need break time for the first room to get past the jump from below
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with Recall, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST) |
-            (_CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE) |
+            # If starting with the Glaive, you'll need either two abilities
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
+            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
             # Or Break Time
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             # And you need wall Jump if you have double jump
