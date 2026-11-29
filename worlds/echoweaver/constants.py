@@ -61,17 +61,17 @@ class Location(enum.StrEnum):
     EAST_LAKE_DRAINABLE_CAVE = "East Lake Drainable Cave"
     EAST_COMMS_ALCOVE = "East Comms Alcove"
     VESTRY_SECRET = "Vestry Secret"
-    RECALL_TUTORIAL = "Recall Tutorial"
+    RUPTURE_TUTORIAL = "Rupture Tutorial"
     WASH_CAVE = "Wash Cave"
     ABOVE_CATHEDRAL_ENTRANCE = "Above Cathedral Entrance"
-    PROTOTYPE_NODE_CRATES = "Prototype Node Crates"
-    ANCHOR_NODE_MERCY = "Anchor Node Mercy"
+    MID_TUTORIAL_SECRET = "Mid-Tutorial Secret"
+    NEAR_ANCHOR_NODE_MERCY = "Near Anchor Node Mercy"
     UPPER_RIGHT_PRISON_CELL = "Upper-Right Prison Cell"
     SPILLWAYS_REMNANT_ROOM = "Spillways Remnant Room"
     SPILLWAYS_CLOSET = "Spillways Closet"
-    MID_TUTORIAL_SECRET = "Mid-Tutorial Secret"
     MONITORING_AND_OBSERVATION = "Monitoring & Observation"
     ADVANCED_RESEARCH = "Advanced Research"
+    PROTOTYPE_NODE_CRATES = "Prototype Node Crates"
     CENTRAL_CATHEDRAL_SECRET = "Central Cathedral Secret"
     OLD_QUARRY_ROAD_BASECAMP = "Old Quarry Road Basecamp"
     INITIATION_SITE_CLIMB_THORNY_SECRET = "Initiation Site Climb Thorny Secret"
@@ -99,11 +99,6 @@ class Location(enum.StrEnum):
     TETSA = "Tetsa"
 
 
-class EventLocation(enum.StrEnum):
-    PUMPHOUSE = "Pumphouse"
-    RELIC_DOOR = "Relic Door"
-
-
 class Item(enum.StrEnum):
     # Glaive abilities
     GLAIVE = "Glaive"
@@ -128,6 +123,22 @@ class Item(enum.StrEnum):
     VESTIGE = "Vestige of an Orator"
     DEWDROP = "Dewdrop of Enessa"
     CALCIFIED_ENTH = "Calcified Enth"
+
+
+class EventLocation(enum.StrEnum):
+    ANCHOR_NODE_JURAT = "Anchor Node Jurat"
+    ANCHOR_NODE_MERCY = "Anchor Node Mercy"
+    ANCHOR_NODE_VERA = "Anchor Node Vera"
+    PUMPHOUSE = "Pumphouse"
+    RELIC_DOOR = "Relic Door"
+
+
+class EventItem(enum.StrEnum):
+    ANCHOR_NODE_JURAT_BRIDGED = "Anchor Node Jurat Bridged"
+    ANCHOR_NODE_MERCY_BRIDGED = "Anchor Node Mercy Bridged"
+    ANCHOR_NODE_VERA_BRIDGED = "Anchor Node Vera Bridged"
+    PUMPHOUSE_FIXED = "Pumphouse Fixed"
+    VICTORY = "Victory"
 
 
 class Region(enum.StrEnum):

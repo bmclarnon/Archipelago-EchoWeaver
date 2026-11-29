@@ -64,7 +64,7 @@ _DEFAULT_ITEM_CLASSIFICATIONS = {
     Item.REVELATION_OF_FOLDING: ItemClassification.progression,
     Item.REVELATION_OF_NEXUS: ItemClassification.progression,
     Item.REVELATION_OF_AMPLIFICATION: ItemClassification.progression,
-    Item.REVELATION_OF_TWIN_SIGHT: ItemClassification.useful,
+    Item.REVELATION_OF_TWIN_SIGHT: ItemClassification.progression,
     Item.REVELATION_OF_UNBINDING: ItemClassification.progression,
     Item.DOUBLE_JUMP: ItemClassification.progression,
     Item.WALL_JUMP: ItemClassification.progression,

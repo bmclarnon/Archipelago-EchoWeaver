@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from BaseClasses import Location as APLocation
 
 from . import items
-from .constants import EventLocation, Location, Region
+from .constants import EventItem, EventLocation, Location, Region
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
@@ -72,18 +72,18 @@ LOCATION_NAME_TO_ID = {
     Location.EAST_LAKE_DRAINABLE_CAVE: 0x201,
     Location.EAST_COMMS_ALCOVE: 0x202,
     Location.VESTRY_SECRET: 0x203,
-    Location.RECALL_TUTORIAL: 0x204,
+    Location.RUPTURE_TUTORIAL: 0x204,
     Location.WASH_CAVE: 0x205,
     Location.ABOVE_CATHEDRAL_ENTRANCE: 0x206,
-    Location.PROTOTYPE_NODE_CRATES: 0x207,
-    Location.ANCHOR_NODE_MERCY: 0x208,
+    Location.CENTRAL_CATHEDRAL_SECRET: 0x207,
+    Location.NEAR_ANCHOR_NODE_MERCY: 0x208,
     Location.UPPER_RIGHT_PRISON_CELL: 0x209,
     Location.SPILLWAYS_REMNANT_ROOM: 0x20a,
     Location.SPILLWAYS_CLOSET: 0x20b,
     Location.MID_TUTORIAL_SECRET: 0x20c,
     Location.MONITORING_AND_OBSERVATION: 0x20d,
     Location.ADVANCED_RESEARCH: 0x20e,
-    Location.CENTRAL_CATHEDRAL_SECRET: 0x20f,
+    Location.PROTOTYPE_NODE_CRATES: 0x20f,
     Location.OLD_QUARRY_ROAD_BASECAMP: 0x210,
     Location.INITIATION_SITE_CLIMB_THORNY_SECRET: 0x211,
     Location.WINDMILL_103_UNDERGROUND_SECRET: 0x212,
@@ -114,7 +114,7 @@ LOCATION_NAME_GROUPS = {
     # Location-based groups
     "Arboretum": {
         Location.FLOODED_ARBORETUM,
-        Location.RECALL_TUTORIAL,
+        Location.RUPTURE_TUTORIAL,
         Location.VESTRY_SECRET,
         Location.VESTRY_SUPPLY_CRATE,
     },
@@ -140,7 +140,6 @@ LOCATION_NAME_GROUPS = {
         Location.WAY_ABOVE_CATHEDRAL_ENTRANCE,
     },
     "Cathedral Depths": {
-        Location.ANCHOR_NODE_MERCY,
         Location.CATHEDRAL_DEPTHS_DARK_ROOM,
         Location.CATHEDRAL_DEPTHS_GRAVE,
         Location.CATHEDRAL_DEPTHS_LOCKED_ROOM,
@@ -148,6 +147,7 @@ LOCATION_NAME_GROUPS = {
         Location.CATHEDRAL_DEPTHS_SARCOPHAGI,
         Location.FORGOTTEN_ANNEX_PLINTH,
         Location.FORGOTTEN_ANNEX_SECRET,
+        Location.NEAR_ANCHOR_NODE_MERCY,
         Location.NOVA_AT_Z,
     },
     "Cathedral of the Loom": {
@@ -284,7 +284,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.ABOVE_CATHEDRAL_GATE,
         ],
         Region.CATHEDRAL_DEPTHS_ANCHOR_NODE: [
-            Location.ANCHOR_NODE_MERCY,
+            Location.NEAR_ANCHOR_NODE_MERCY,
         ],
         Region.CATHEDRAL_DEPTHS_GRAVE: [
             Location.CATHEDRAL_DEPTHS_GRAVE,
@@ -330,7 +330,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.BELOW_EAST_COMMS,
             Location.EAST_COMMS_ALCOVE,
             Location.EAST_COMMS_PLINTH,
-            Location.RECALL_TUTORIAL,
+            Location.RUPTURE_TUTORIAL,
         ],
         Region.LAKE_WEST: [
             Location.ABOVE_PUMPHOUSE,
@@ -441,8 +441,11 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
     for region, location, name in [
-        (Region.LAKE_WEST, EventLocation.PUMPHOUSE, "Pumphouse Fixed"),
-        (Region.VIVARY, EventLocation.RELIC_DOOR, "Victory"),
+        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+        (Region.LAKE_WEST, EventLocation.PUMPHOUSE, EventItem.PUMPHOUSE_FIXED),
+        (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+        (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+        (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),
     ]:
         world.get_region(region).add_event(
             location, name, location_type=EchoWeaverLocation, item_type=items.EchoWeaverItem
