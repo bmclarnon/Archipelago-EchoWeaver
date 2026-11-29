@@ -49,6 +49,10 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
     for src, dst, rule in []:
         world.get_entrance(f"{src} to {dst}").set_rule(rule)
 
+    # NOTE: When adding location rules, it's possible -- but very difficult -- to escape the upper or back of Cathedral without The Path.
+    # Should be a trick to only need: Double Jump, Rupture, Glaive, and Grapple.
+    # Adding Folding should put it back in logic.
+
 
 def _set_all_location_rules(world: EchoWeaverWorld) -> None:
     for location, rule in [
@@ -1002,28 +1006,33 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
 
         # Event Locations
         (
-            EventLocation.ANCHOR_NODE_JURAT,
+            EventLocation.ANCHOR_NODE_JURAT,  # TODO: Review this logic.
             _CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME
         ),
         (
-            EventLocation.ANCHOR_NODE_MERCY,
+            EventLocation.ANCHOR_NODE_MERCY,  # TODO: Review this logic.
             _CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT
         ),
         (
-            EventLocation.ANCHOR_NODE_VERA,
-            _HAS_OCEAN & _CAN_BREAK_TIME & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
+            EventLocation.ANCHOR_NODE_VERA,  # TODO: Review this logic.
+            _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
         ),
         (
-            EventLocation.PUMPHOUSE,
+            EventLocation.PUMPHOUSE,  # TODO: Review this logic.
             # TODO: Consider lore access as an alternative to Twin Sight.
             _HAS_TWIN_SIGHT & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST | _HAS_GLAIVE)
         ),
         (
             EventLocation.RELIC_DOOR,
-            _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
+            HasAll(
+                EventItem.PUMPHOUSE_FIXED,
+                EventItem.ANCHOR_NODE_JURAT_BRIDGED,
+                EventItem.ANCHOR_NODE_MERCY_BRIDGED,
+                EventItem.ANCHOR_NODE_VERA_BRIDGED,
+            ) & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
             And(
-                _HAS_RUPTURE,  # Probably needed for Ivo
-                _HAS_OCEAN,  # For reaching both Tetsa and the Hermit.
+                _HAS_RUPTURE,  # Needed for Vos
+                _HAS_OCEAN,  # For reaching Tetsa and the Hermit quickly.
                 options=[OptionFilter(options.Goal, options.Goal.option_better_with_friends)],
                 filtered_resolution=True,
             )

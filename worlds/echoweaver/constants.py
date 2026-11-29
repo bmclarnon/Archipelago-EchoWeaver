@@ -119,7 +119,7 @@ class Item(enum.StrEnum):
     THE_PATH = "The Path"
 
     # Collectables
-    REMNANT = "Remant of a Weaver"
+    REMNANT = "Remnant of a Weaver"
     VESTIGE = "Vestige of an Orator"
     DEWDROP = "Dewdrop of Enessa"
     CALCIFIED_ENTH = "Calcified Enth"

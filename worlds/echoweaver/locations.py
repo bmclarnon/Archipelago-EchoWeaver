@@ -443,10 +443,10 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
     for region, location, name in [
-        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_MERCY_BRIDGED),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE, EventItem.PUMPHOUSE_FIXED),
         (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
-        (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+        (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_VERA_BRIDGED),
         (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),
     ]:
         world.get_region(region).add_event(
