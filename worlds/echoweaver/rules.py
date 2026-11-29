@@ -803,14 +803,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
         ),
         (
-            Location.INITIATION_SITE_CLIMB_THORNY_SECRET,   # TODO: Confirm with Twonky555.
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
+            Location.INITIATION_SITE_CLIMB_THORNY_SECRET,
+            (_CAN_GRAPPLE & _CAN_BURST & _HAS_GLAIVE & _CAN_BREAK_TIME) |
+            (_HAS_OCEAN & _CAN_BURST & _CAN_GRAPPLE) |
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
         ),
         (
             Location.WINDMILL_103_UNDERGROUND_SECRET,
