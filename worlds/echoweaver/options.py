@@ -4,7 +4,7 @@
 import dataclasses
 import enum
 
-from Options import Choice, PerGameCommonOptions, OptionSet, Toggle
+from Options import Choice, PerGameCommonOptions, OptionSet, Toggle, Visibility
 
 OPTION_GROUPS = []
 
@@ -47,8 +47,14 @@ class LogicTricks(OptionSet):
     valid_keys_casefold = True
 
 
+class _OutputPlando(Toggle):
+    """Enables outputing a plando.json file for building stand-alone mods."""
+    visibility = Visibility.none
+
+
 @dataclasses.dataclass
 class EchoWeaverOptions(PerGameCommonOptions):
     goal: Goal
     glide: Glide
     logic_tricks: LogicTricks
+    output_plando: _OutputPlando

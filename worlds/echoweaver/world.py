@@ -2,6 +2,8 @@
 # Copyright (c) 2026 The Archipelago-EchoWeaver Authors
 
 from collections.abc import Mapping
+import json
+import os
 from typing import Any
 
 from worlds.AutoWorld import World
@@ -50,3 +52,14 @@ class EchoWeaverWorld(World):
             "keypads": puzzles.get_keypads(self.random),
             "frequencies": puzzles.get_frequencies(self.random),
         }
+
+    def generate_output(self, output_directory: str) -> None:
+        if self.multiworld.players == 1 and self.options.output_plando:
+            data = json.dumps({
+                "SlotData": self.fill_slot_data(),
+                "Locations": {l.address: l.item.code for l in self.multiworld.get_filled_locations(self.player) if l.address is not None},
+                "StarterItems": [i.code for i in self.multiworld.precollected_items[self.player]],
+            })
+            filename = self.multiworld.get_out_file_name_base(self.player) + "_plando.json"
+            with open(os.path.join(output_directory, filename), 'w') as f:
+                f.write(data)
