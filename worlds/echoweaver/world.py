@@ -56,6 +56,7 @@ class EchoWeaverWorld(World):
     def generate_output(self, output_directory: str) -> None:
         if self.multiworld.players == 1 and self.options.output_plando:
             data = json.dumps({
+                "Seed": self.multiworld.seed_name,
                 "SlotData": self.fill_slot_data(),
                 "Locations": {l.address: l.item.code for l in self.multiworld.get_filled_locations(self.player) if l.address is not None},
                 "StarterItems": [i.code for i in self.multiworld.precollected_items[self.player]],
