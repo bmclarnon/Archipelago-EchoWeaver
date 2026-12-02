@@ -318,8 +318,9 @@ def _remove_extra_walls(rng: random.Random, keypad: dict[int, list[int]], shapes
         c = to_process.pop()
         shape = shapes[c]
 
-        # The new shape must maintain the connections of the current shape.
-        fn = functools.partial(lambda shape, s: (s & shape) == shape, shape)
+        # The new shape must maintain the connections of the current shape and
+        # cannot be the start shape.
+        fn = functools.partial(lambda shape, s: (s & shape) == shape and s.bit_count() != 1, shape)
         for i, x in enumerate(keypad[c]):
             mask = 0b11 << (2 * i)
             # If the existing shape has walls in a direction, they must be
