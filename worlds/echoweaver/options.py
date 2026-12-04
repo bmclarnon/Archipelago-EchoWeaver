@@ -3,17 +3,18 @@
 
 import dataclasses
 import enum
+from typing import Any
 
-from Options import Choice, PerGameCommonOptions, OptionSet, Toggle, Visibility
+from Options import Choice, PerGameCommonOptions, OptionGroup, OptionSet, Toggle, Visibility
 
-OPTION_GROUPS = []
+OPTION_GROUPS: list[OptionGroup] = []
 
-OPTIONS_PRESETS = []
+OPTIONS_PRESETS: dict[str, dict[str, Any]] = {}
 
 
 class Goal(Choice):
     """Sets the goal for the game.
-    
+
     - **Break the Cycle**: Reach the Relic Door and end the time loop.
     - **Better with Friends**: Reach the Relic Door *and* complete all NPC quests.
     """

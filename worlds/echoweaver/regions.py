@@ -5,12 +5,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from BaseClasses import Entrance, Region as APRegion
+from BaseClasses import Region as APRegion
 
 from .constants import Region
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
+
 
 def create_and_connect_regions(world: EchoWeaverWorld) -> None:
     """Adds all regions and region connections to the multiworld."""
@@ -53,7 +54,7 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
             Region.PROTOTYPE_NODE,
             Region.REFUGE,
             Region.SPILLWAYS_ACCESS_1,
-       ],
+        ],
         Region.CATHEDRAL_BACK: [
             Region.CATHEDRAL_MAIN,
             Region.CATHEDRAL_UPPER_BACK,

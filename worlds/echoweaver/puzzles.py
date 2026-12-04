@@ -7,6 +7,7 @@ import functools
 import itertools
 import math
 import random
+from typing import overload
 
 _EXIT = -1
 _WALL = -2
@@ -112,30 +113,50 @@ def get_frequencies(rng: random.Random) -> list[list[int]]:
     return [rng.choices(range(10), k=4) for _ in range(3)]
 
 
-def get_keypads(rng: random.Random):
+def get_keypads(rng: random.Random) -> dict[int, tuple[list[list[int]], list[tuple[int, int]]]]:
     """Returns randomized solutions for the keypad puzzles."""
     return {
-        0: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),  # glaive elevator
-        1: _generate_church_elevator_keycode(rng),  # church elevator
-        2: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 6),  # Initiation Site lockbox
-        3: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),  # lake center tower (unused?)
-        4: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),  # prison cell 1
-        5: _generate_keycode(rng, _UNDERLAKE_ELEVATOR_KEYPAD, lambda code: len(code) == 4, exits=[3, 9]),  # underlake elevator
-        6: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 1),  # Vos's locker
-        7: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),  # secret underlake code chase (unused?)
+        # Assembly elevator
+        0: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),
+        # Church elevator
+        1: _generate_church_elevator_keycode(rng),
+        # Initiation Site lockbox
+        2: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 6),
+        # Lake center tower (unused?)
+        3: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),
+        # Prison cell 1
+        4: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),
+        # Underlake elevator
+        5: _generate_keycode(rng, _UNDERLAKE_ELEVATOR_KEYPAD, lambda code: len(code) == 4, exits=[3, 9]),
+        # Vos's locker
+        6: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 1),
+        # Secret underlake code chase (unused?)
+        7: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 4),
         # The church elevator summon code must be distinct from the floor codes.
         # Avoid the possible overlaps: (1, 2, 3), (4, 5, 6), and (7, 8, 9).
-        8: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 3 and (code[0] not in {1, 3, 7} or code[2] != code[0] + 2)),  # church elevator summon
-        100: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 5),  # small Great Loom Control terminal
-        106: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: code[0] == 0),  # west of start lockbox and last Tower of Initiating door
-        200: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 10),  # Tower of Proving door
-        201: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 14),  # Spillways door
-        202: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 16),  # big Great Loom Control terminal
+        8: _generate_keycode(
+            rng, _DEFAULT_KEYPAD,
+            lambda code: len(code) == 3 and (code[0] not in {1, 3, 7} or code[2] != code[0] + 2)
+        ),
+        # Small Great Loom Control terminal
+        100: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 5),
+        # West of start lockbox and last Tower of Initiating door
+        106: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: code[0] == 0),
+        # Tower of Proving door
+        200: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 10),
+        # Spillways door
+        201: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 14),
+        # Big Great Loom Control terminal
+        202: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 16),
     }
 
 
 def _expand_symmetries(digits: list[int]) -> collections.defaultdict[int, set[tuple[int, int]]]:
-    reverse_bits = lambda x: ((x & 1) << 7) | ((x & 2) << 5) | ((x & 4) << 3) | ((x & 8) << 1) | ((x & 16) >> 1) | ((x & 32) >> 3) | ((x & 64) >> 5) | ((x & 128) >> 7)
+    def reverse_bits(x: int) -> int:
+        return (
+            ((x & 1) << 7) | ((x & 2) << 5) | ((x & 4) << 3) | ((x & 8) << 1) |
+            ((x & 16) >> 1) | ((x & 32) >> 3) | ((x & 64) >> 5) | ((x & 128) >> 7)
+        )
 
     result = collections.defaultdict(set)
     for index, digit in enumerate(digits):
@@ -154,26 +175,41 @@ def _expand_symmetries(digits: list[int]) -> collections.defaultdict[int, set[tu
 _BUTTON_OPTIONS = _expand_symmetries(_IMAGES)
 
 
-def _move_random_to_end[T](rng: random.Random, l: list[T]) -> None:
-    if len(l) > 1:
-        pos = rng.randrange(len(l))
-        l[pos], l[-1] = l[-1], l[pos]
+def _move_random_to_end[T](rng: random.Random, items: list[T]) -> None:
+    if len(items) > 1:
+        pos = rng.randrange(len(items))
+        items[pos], items[-1] = items[-1], items[pos]
 
 
-class _CodeView:
+class _CodeView(Sequence[int]):
     """Adapts _random_dfs's internal code representation to a Sequence[int]."""
 
     def __init__(self, code: list[list[int]]):
         self._code = code
 
-    def __getitem__(self, index):
+    @overload
+    def __getitem__(self, index: int) -> int: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> Sequence[int]: ...
+
+    def __getitem__(self, index: int | slice) -> int | Sequence[int]:
+        if isinstance(index, slice):
+            return [x[-1] for x in reversed(self._code)]
         return self._code[-1 - index][-1]
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._code)
 
 
-def _random_dfs(rng: random.Random, keypad: dict[int, list[int]], goal: Callable[[Sequence[int]], bool], *, exits: list[int] = [], exclude: set[int] = set()) -> list[int]:
+def _random_dfs(
+    rng: random.Random,
+    keypad: dict[int, list[int]],
+    goal: Callable[[Sequence[int]], bool],
+    *,
+    exits: list[int] = [],
+    exclude: set[int] = set(),
+) -> list[int]:
     """Generates a random sequence satisfying `goal` that ends at an exit."""
     code = [exits if exits else [k for k, v in keypad.items() if _EXIT in v]]
     # Move a random element to the end of the list so that the DFS proceeds
@@ -198,7 +234,11 @@ def _random_dfs(rng: random.Random, keypad: dict[int, list[int]], goal: Callable
     return list(_CodeView(code))
 
 
-def _cover_keypad(rng: random.Random, keypad: dict[int, list[int]], codes: list[list[int]]) -> dict[int, list[int]]:
+def _cover_keypad(
+    rng: random.Random,
+    keypad: dict[int, list[int]],
+    codes: list[list[int]],
+) -> dict[int | None, list[int]]:
     used = set(itertools.chain.from_iterable(codes))
     components = [[c for c in sorted(used) if c != codes[0][0]]]
     if not components[-1]:  # Will be empty if the code has length 1.
@@ -216,7 +256,7 @@ def _cover_keypad(rng: random.Random, keypad: dict[int, list[int]], codes: list[
     components += [[c] for c in new_components]
 
     # Encode the current set of components a graph, rooted at None.
-    graph = collections.defaultdict(list)
+    graph: dict[int | None, list[int]] = collections.defaultdict(list)
     for code in codes:
         for i in range(len(code) - 1):
             if code[i + 1] not in graph[code[i]]:
@@ -259,17 +299,25 @@ def _cover_keypad(rng: random.Random, keypad: dict[int, list[int]], codes: list[
     return graph
 
 
-def _assign_shapes(rng: random.Random, keypad: dict[int, list[int]], graph: dict[int, list[int]], start: int) -> dict[int, int]:
-    def transform_constraint(s):
+def _assign_shapes(
+    rng: random.Random,
+    keypad: dict[int, list[int]],
+    graph: dict[int | None, list[int]],
+    start: int,
+) -> dict[int, int]:
+    def transform_constraint(s: int) -> int:
         """Transforms a constraint bitmask to apply to an adjacent cell."""
-        return ((s & 1) << 5) | ((s & 2) << 3) | ((s & 4) << 5) | ((s & 8) << 3) | ((s & 16) >> 3) | ((s & 32) >> 5) | ((s & 64) >> 3) | ((s & 128) >> 5)
+        return (
+            ((s & 1) << 5) | ((s & 2) << 3) | ((s & 4) << 5) | ((s & 8) << 3) |
+            ((s & 16) >> 3) | ((s & 32) >> 5) | ((s & 64) >> 3) | ((s & 128) >> 5)
+        )
 
-    shapes = {}
-    to_process = [(None, c) for c in graph[None]]
+    shapes: dict[int, int] = {}
+    to_process: list[tuple[int | None, int]] = [(None, c) for c in graph[None]]
     while to_process:
         parent, c = to_process.pop()
         # Only the start can have one exit.
-        fn = (lambda s: s.bit_count() == 1) if c == start else (lambda s: s.bit_count() > 1)
+        fn: Callable[[int], bool] = (lambda s: s.bit_count() == 1) if c == start else (lambda s: s.bit_count() > 1)
         exits = 0
         for i, x in enumerate(keypad[c]):
             mask = 0b11 << (2 * i)
@@ -283,7 +331,12 @@ def _assign_shapes(rng: random.Random, keypad: dict[int, list[int]], graph: dict
                     to_process.append((c, x))
             elif x == parent:
                 # If this direction leads to the parent, it must match the parent's opening.
-                fn = functools.partial(lambda fn, mask, expected, s: fn(s) and (s & mask) == expected, fn, mask, transform_constraint(shapes[parent]) & mask)
+                fn = functools.partial(
+                    lambda fn, mask, expected, s: fn(s) and (s & mask) == expected,
+                    fn,
+                    mask,
+                    transform_constraint(shapes[parent]) & mask,
+                )
             else:
                 # Otherwise, the direction should be a wall. Dead-ends are an
                 # exception since the maze must contain only one start tile --
@@ -331,15 +384,28 @@ def _remove_extra_walls(rng: random.Random, keypad: dict[int, list[int]], shapes
         shapes[c] = rng.choice(tuple(s for s in _BUTTON_OPTIONS.keys() if fn(s)))
 
 
-def _generate_keycode(rng: random.Random, keypad: dict[int, list[int]], first_code_fn: collections.abc.Callable[[Sequence[int]], bool], *, exits: list[int] = [], exclude: set[int] = set()):
+def _generate_keycode(
+    rng: random.Random,
+    keypad: dict[int, list[int]],
+    first_code_fn: collections.abc.Callable[[Sequence[int]], bool],
+    *,
+    exits: list[int] = [],
+    exclude: set[int] = set(),
+) -> tuple[list[list[int]], list[tuple[int, int]]]:
     # 1. Generate the keypad solutions.
     # The first solution must satisfy the provided function.
-    codes = [_random_dfs(rng, keypad, first_code_fn, exits=[exits[0]] if exits else None, exclude=exclude)]
+    codes = [_random_dfs(rng, keypad, first_code_fn, exits=[exits[0]] if exits else [], exclude=exclude)]
     # Every subsequent solution must not use the start square and must connect
     # to an existing solution.
     for exit in exits[1:]:
-        suffix = _random_dfs(rng, keypad, lambda code: code[0] in itertools.chain.from_iterable(codes), exits=[exit], exclude=set([codes[0][0]]) | exclude)
-        code = next((code for code in reversed(codes) if suffix[0] in code), None)
+        suffix = _random_dfs(
+            rng,
+            keypad,
+            lambda code: code[0] in itertools.chain.from_iterable(codes),
+            exits=[exit],
+            exclude=set([codes[0][0]]) | exclude,
+        )
+        code = next((code for code in reversed(codes) if suffix[0] in code))
         codes.append(code[:code.index(suffix[0])] + suffix)
 
     # 2. Expand the maze to include the full keypad.
@@ -359,8 +425,14 @@ def _generate_keycode(rng: random.Random, keypad: dict[int, list[int]], first_co
     return (codes, buttons)
 
 
-def _generate_church_elevator_keycode(rng: random.Random):
-    codes, buttons = _generate_keycode(rng, _CHURCH_ELEVATOR_KEYPAD, lambda code: code[0] in {0, 1, 4, 7, 10, 13}, exits=[3, 6, 9, 12, 15], exclude={15})
+def _generate_church_elevator_keycode(rng: random.Random) -> tuple[list[list[int]], list[tuple[int, int]]]:
+    codes, buttons = _generate_keycode(
+        rng,
+        _CHURCH_ELEVATOR_KEYPAD,
+        lambda code: code[0] in {0, 1, 4, 7, 10, 13},
+        exits=[3, 6, 9, 12, 15],
+        exclude={15},
+    )
     # Remove the last code, which is just a place holder to make the shape right.
     codes.pop()
     return (codes, buttons)

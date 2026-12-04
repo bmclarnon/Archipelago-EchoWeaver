@@ -2,8 +2,9 @@
 
 import enum
 
+
 class Location(enum.StrEnum):
-	# Calcified Enth locations
+    # Calcified Enth locations
     DRAINED_RESERVOIR = "Drained Reservoir"
     WEST_LAKE_CAVE = "West Lake Cave"
     WEST_COMMS_PLINTH = "West Comms Plinth"
