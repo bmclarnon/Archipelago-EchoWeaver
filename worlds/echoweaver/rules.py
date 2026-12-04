@@ -101,7 +101,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Two moves plus burst
             (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE)
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
+            # Ocean to Central Comms, then wait for the lake to drain.
+            (_HAS_OCEAN & _CAN_DOUBLE_JUMP & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
+            (_HAS_OCEAN & _CAN_BURST & _CAN_GLAIVE_GRAPPLE)
         ),
         (
             Location.NOVA_AT_LAKE,
@@ -130,7 +133,9 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
             # Two moves to access the area plus break
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
+            # Take Ocean to Central Comms, then wait for the lake to drain
+            (_HAS_OCEAN & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE))
         ),
         (
             Location.CENTRAL_COMMS_PLINTH,
@@ -589,7 +594,9 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
+            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
+            # Ocean and climb up.
+            (_HAS_OCEAN & _CAN_BURST & _CAN_GRAPPLE & _CAN_DOUBLE_JUMP)
         ),
         (
             Location.DRIFTING_QUARRY_PLINTH,
