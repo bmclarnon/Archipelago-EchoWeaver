@@ -141,7 +141,7 @@ def get_keypads(rng: random.Random) -> dict[int, tuple[list[list[int]], list[tup
         # Small Great Loom Control terminal
         100: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) == 5),
         # West of start lockbox and last Tower of Initiating door
-        106: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: code[0] == 0),
+        106: _generate_keycode(rng, _DEFAULT_KEYPAD, lambda code: len(code) > 1 and code[0] == 0),
         # Tower of Proving door
         200: _generate_keycode(rng, _BIG_KEYPAD, lambda code: len(code) == 10),
         # Spillways door

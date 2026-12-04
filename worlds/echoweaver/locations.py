@@ -306,7 +306,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.CATHEDRAL_ENTRANCE_3: [
             Location.CATHEDRAL_BALCONY,
         ],
-        Region.CATHEDRAL_MAIN: [
+        Region.CATHEDRAL_MAIN_SECRET: [
             Location.CENTRAL_CATHEDRAL_SECRET,
         ],
         Region.CATHEDRAL_UPPER: [
@@ -324,7 +324,6 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.CENTRAL_COMMS_PLINTH,
             Location.EAST_LAKE_DRAINABLE_CAVE,
             Location.EAST_LAKE_FLOODABLE_CAVE,
-            Location.EAST_LAKE_TUNNEL,
             Location.EAST_SHORE_SECRET,
             Location.NOVA_AT_LAKE,
         ],
@@ -333,6 +332,9 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.EAST_COMMS_ALCOVE,
             Location.EAST_COMMS_PLINTH,
             Location.RUPTURE_TUTORIAL,
+        ],
+        Region.LAKE_EAST_TUNNEL: [
+            Location.EAST_LAKE_TUNNEL,
         ],
         Region.LAKE_WEST: [
             Location.ABOVE_PUMPHOUSE,
@@ -362,13 +364,14 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.PRISON_CELL_3: [
             Location.LOWER_RIGHT_PRISON_CELL,
         ],
-        Region.PROTOTYPE_NODE: [
+        Region.PROTOTYPE_NODE_LOWER: [
             Location.PROTOTYPE_NODE,
-            Location.PROTOTYPE_NODE_CRATES,
             Location.PROTOTYPE_NODE_PLINTH,
         ],
+        Region.PROTOTYPE_NODE_UPPER: [
+            Location.PROTOTYPE_NODE_CRATES,
+        ],
         Region.REFUGE: [
-            Location.FLOODED_ARBORETUM,
             Location.TOWN_HERMIT,
             Location.VOS,
         ],
@@ -384,6 +387,8 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.INITIATION_SITE_PLINTH,
             Location.TETSA,
             Location.WINDMILL_101_CLIMB,
+            Location.WINDMILL_103_THORNY_SECRET,
+            Location.WINDMILL_103_UNDERGROUND_SECRET,
         ],
         Region.SPILLWAYS_1: [
             Location.OUTSIDE_RED_ROOM,
@@ -416,6 +421,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.ANCHOR_NODE_VERA_LEDGE,
         ],
         Region.VESTRY: [
+            Location.FLOODED_ARBORETUM,
             Location.VESTRY_SECRET,
             Location.VESTRY_SUPPLY_CRATE,
         ],
@@ -432,10 +438,6 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.BELOW_DRIFTING_QUARRY_PLINTH,
             Location.DRIFTING_QUARRY_PLINTH,
         ],
-        Region.WINDMILL_103_ACCESS: [
-            Location.WINDMILL_103_THORNY_SECRET,
-            Location.WINDMILL_103_UNDERGROUND_SECRET,
-        ],
     }.items():
         world.get_region(region).add_locations({loc: LOCATION_NAME_TO_ID[loc] for loc in locations})
 
@@ -443,8 +445,10 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
     for region, location, name in [
+        (Region.ASSEMBLY, EventLocation.MONITORING_AND_OBSERVATION_CONSOLE, EventItem.ASSEMBLY_ELEVATOR_CODE),
         (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_MERCY_BRIDGED),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE, EventItem.PUMPHOUSE_FIXED),
+        (Region.LAKE_WEST, EventLocation.WEST_COMMS_RECORDING, EventItem.SPILLWAYS_ELEVATOR_CODE),
         (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
         (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_VERA_BRIDGED),
         (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),

@@ -3,26 +3,45 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import dataclasses
+from typing import TYPE_CHECKING, override
 
+from BaseClasses import CollectionState, Item as APItem
+from NetUtils import JSONMessagePart
 from rule_builder.options import OptionFilter
-from rule_builder.rules import And, Has, HasAll, Rule, True_
+from rule_builder.rules import (
+    AtLeast, CanReachLocation, CanReachRegion, Filtered, Has, HasAll, Rule, TWorld, True_, WrapperRule
+)
 
-from .constants import EventItem, EventLocation, Item, Location
+from .constants import EventItem, EventLocation, Item, Location, Region
 from . import options
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
 
+LogicTrick = options.LogicTrick
+
+
+def _Trick(name: str) -> OptionFilter:
+    """Helper to create a logic trick OptionFilter."""
+    return OptionFilter(options.LogicTricks, name, operator="contains")
+
+
+def _TrickOr(name: str, rule: Rule) -> Rule:
+    """Helper to require a rule unless a Trick is enabled."""
+    return True_(options=[_Trick(name)]) | rule
+
+
 _HAS_GLAIVE = Has(Item.GLAIVE)
 _HAS_RUPTURE = Has(Item.RUPTURE)
 _HAS_FOLD = Has(Item.REVELATION_OF_FOLDING)
 _HAS_OCEAN = Has(Item.REVELATION_OF_NEXUS)
+_HAS_THE_PATH = Has(Item.THE_PATH)
 
 _CAN_GLAIVE_GRAPPLE = HasAll(Item.GLAIVE, Item.GRAPPLE)
 _CAN_GLAIVE_WARP = HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING)
-# _CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE)
+_CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE)
 _CAN_BREAK_TIME = Has(Item.REVELATION_OF_UNBINDING)
 
 _CAN_BURST = Has(Item.REVELATION_OF_AMPLIFICATION)
@@ -31,10 +50,56 @@ _CAN_WALL_JUMP = Has(Item.WALL_JUMP)
 _CAN_GRAPPLE = Has(Item.GRAPPLE)
 _CAN_LIGHT_GLAIVE = _HAS_GLAIVE & Has(Item.REVELATION_OF_TWIN_SIGHT) & (_CAN_GRAPPLE | _CAN_BREAK_TIME)
 
+# Use _CAN_JUMP_HIGHER_OR_OCEAN unless the jump is from a location where a corpse cannot be left.
+_CAN_JUMP_HIGHER = _CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE
+_CAN_JUMP_HIGHER_OR_OCEAN = _CAN_JUMP_HIGHER | Filtered(_HAS_OCEAN, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
 
-def _Trick(name: str) -> OptionFilter:
-    """Helper to create a logic trick OptionFilter."""
-    return OptionFilter(options.LogicTricks, name, operator="contains")
+_HAS_ASSEMBLY_ELEVATOR_CODE = Has(EventItem.ASSEMBLY_ELEVATOR_CODE)
+_HAS_SPILLWAYS_ELEVATOR_CODE = Has(EventItem.SPILLWAYS_ELEVATOR_CODE)
+
+
+@dataclasses.dataclass()
+class CanReachWithoutOcean(Rule[TWorld], game="Echo Weaver"):
+    region_name: str
+
+    @override
+    def _instantiate(self, world: TWorld) -> Rule.Resolved:
+        return self.Resolved(
+            CanReachRegion(self.region_name).resolve(world),
+            world.create_item(Item.REVELATION_OF_NEXUS),
+            player=world.player,
+            caching_enabled=getattr(world, "rule_caching_enabled", False),
+        )
+
+    class Resolved(WrapperRule.Resolved):
+        item: APItem
+
+        # Without knowing the conditions used to calculate reachability for the region, we can't
+        # determine the dependencies for this rule. Nevertheless, we use a sub-rule for region
+        # reachability, whcih should be cacheable.
+        force_recalculate = True
+
+        @override
+        def _evaluate(self, state: CollectionState) -> bool:
+            if state.has(self.item.name, self.player):
+                state = state.copy()
+                while state.has(self.item.name, self.player):
+                    state.remove(self.item)
+            return super()._evaluate(state)
+
+        @override
+        def explain_json(self, state: CollectionState | None = None) -> list[JSONMessagePart]:
+            return self.child.explain_json(state) + [
+                {"type": "text", "text": f" without {self.item.name}"},
+            ]
+
+        @override
+        def explain_str(self, state: CollectionState | None = None) -> str:
+            return f"{self.child.explain_str(state)} without {self.item.name}"
+
+        @override
+        def __str__(self) -> str:
+            return f"{self.child} without {self.item.name}"
 
 
 def set_all_rules(world: EchoWeaverWorld) -> None:
@@ -44,1024 +109,907 @@ def set_all_rules(world: EchoWeaverWorld) -> None:
 
 
 def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
-    # All location rules are currently relative to the origin. Eventually
-    # we'll migrate most of the logic to entrance rules to reduce duplication.
-    rules: list[tuple[str, str, Rule]] = []
-    for src, dst, rule in rules:
+    for src, dst, rule in [
+        (Region.ACCESS_ELEVATOR, Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH),
+        (
+            Region.ACCESS_ELEVATOR, Region.ACCESS_ELEVATOR_TOP,
+            # An extra jump is needed to get out at the top of the shaft.
+            _CAN_JUMP_HIGHER_OR_OCEAN & (
+                _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | _CAN_GLAIVE_WARP | _CAN_WALL_JUMP
+            )
+        ),
+        (Region.ACCESS_ELEVATOR, Region.SPILLWAYS_ACCESS_2, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
+        (
+            Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, Region.ACCESS_ELEVATOR,
+            _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | (_CAN_JUMP_HIGHER & _CAN_WALL_JUMP)
+        ),
+        (Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, Region.SPILLWAYS_1, _HAS_THE_PATH),
+        (
+            Region.ACCESS_ELEVATOR_TOP, Region.ACCESS_ELEVATOR,
+            _HAS_SPILLWAYS_ELEVATOR_CODE | (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_GLAIVE_WARP | _HAS_OCEAN))
+        ),
+        (Region.ACCESS_ELEVATOR_TOP, Region.LAKE_EAST, _CAN_RUPTURE),
+        (Region.ADVANCED_RESEARCH, Region.ASSEMBLY, True_()),
+        (Region.ADVANCED_RESEARCH, Region.ASSEMBLY_GATE, True_()),
+        (
+            Region.ASSEMBLY, Region.ADVANCED_RESEARCH,
+            (
+                (_HAS_ASSEMBLY_ELEVATOR_CODE | _HAS_THE_PATH) &
+                (_CAN_JUMP_HIGHER_OR_OCEAN | _CAN_WALL_JUMP | _CAN_GLAIVE_WARP)
+            ) |
+            (_CAN_BREAK_TIME & _CAN_BURST & _CAN_WALL_JUMP)
+        ),
+        (Region.ASSEMBLY, Region.ASSEMBLY_GATE, _HAS_GLAIVE),
+        (Region.ASSEMBLY, Region.CATHEDRAL_BACK, _CAN_RUPTURE),
+        (Region.ASSEMBLY, Region.LAKE_WEST, _CAN_GLAIVE_WARP),
+        (Region.ASSEMBLY, Region.OCEAN, _HAS_OCEAN),
+        (Region.ASSEMBLY, Region.PROTOTYPE_NODE_LOWER, _HAS_GLAIVE),
+        (Region.ASSEMBLY, Region.REFUGE, _CAN_GLAIVE_WARP),
+        (Region.ASSEMBLY, Region.SPILLWAYS_ACCESS_1, _HAS_GLAIVE),
+        (Region.ASSEMBLY_GATE, Region.ASSEMBLY, _HAS_GLAIVE & _CAN_JUMP_HIGHER_OR_OCEAN),
+        (
+            Region.ASSEMBLY_GATE, Region.LOWER_CHAPEL,
+            _CAN_GLAIVE_WARP | (_CAN_BREAK_TIME & _CAN_BURST & _HAS_ASSEMBLY_ELEVATOR_CODE)
+        ),
+        (Region.ASSEMBLY_GATE, Region.PROTOTYPE_NODE_UPPER, _CAN_GLAIVE_WARP),
+        (
+            Region.CATHEDRAL_BACK, Region.CATHEDRAL_MAIN,
+            _HAS_GLAIVE & (  # For the secret passage in the main room.
+                # Break time & burst through the locked door.
+                (_CAN_BREAK_TIME & _CAN_BURST) |
+                # Steal a key from the top of the cathedral.
+                Filtered(
+                    _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_BURST,
+                    options=[_Trick(LogicTrick.ESCAPE_CATHEDRAL_WITHOUT_THE_PATH)]
+                ) |
+                Filtered(
+                    _CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                    options=[_Trick(LogicTrick.ESCAPE_CATHEDRAL_WITHOUT_THE_PATH_EXPERT)]
+                )
+            )
+        ),
+        (
+            Region.CATHEDRAL_BACK, Region.CATHEDRAL_MAIN_SECRET,
+            _CAN_RUPTURE & (  # For the secret passage in the main room.
+                # Break time & burst through the locked door.
+                (_CAN_BREAK_TIME & _CAN_BURST) |
+                # Steal a key from the top of the cathedral.
+                Filtered(
+                    _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_BURST,
+                    options=[_Trick(LogicTrick.ESCAPE_CATHEDRAL_WITHOUT_THE_PATH)]
+                ) |
+                Filtered(
+                    _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_BURST,
+                    options=[_Trick(LogicTrick.ESCAPE_CATHEDRAL_WITHOUT_THE_PATH_EXPERT)]
+                )
+            )
+        ),
+        (
+            Region.CATHEDRAL_BACK, Region.CATHEDRAL_UPPER_BACK,
+            _CAN_GLAIVE_GRAPPLE | (_CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP))
+        ),
+        (Region.CATHEDRAL_BACK, Region.PRISON_BLOCK, _HAS_GLAIVE),
+        (Region.CATHEDRAL_COURTYARD, Region.CATHEDRAL_ENTRANCE_1, _CAN_GRAPPLE & _CAN_JUMP_HIGHER),
+        (Region.CATHEDRAL_COURTYARD, Region.CATHEDRAL_MAIN, True_()),
+        (Region.CATHEDRAL_COURTYARD, Region.PATERNOST, _HAS_THE_PATH),
+        (Region.CATHEDRAL_COURTYARD, Region.PRISON_CELL_1, True_()),  # Fail Paternost
+        (Region.CATHEDRAL_COURTYARD, Region.WASH_EAST, _CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_BURST)),
+        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, Region.CATHEDRAL_DEPTHS_CORPSE, _CAN_BREAK_TIME & _CAN_BURST),
+        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, Region.PATERNOST_BOTTOM, _CAN_BREAK_TIME & _CAN_GLAIVE_GRAPPLE),
+        (Region.CATHEDRAL_DEPTHS_CORPSE, Region.PATERNOST_BOTTOM, _CAN_BREAK_TIME & _CAN_BURST),
+        (Region.CATHEDRAL_DEPTHS_GRAVE, Region.PATERNOST_BOTTOM, True_()),
+        (Region.CATHEDRAL_DEPTHS_LOOP, Region.PATERNOST, _HAS_THE_PATH),
+        (
+            Region.CATHEDRAL_DEPTHS_LOOP, Region.CATHEDRAL_DEPTHS_LOOP_EXIT,
+            _CAN_RUPTURE & (
+                (_CAN_GRAPPLE & _CAN_BURST) |
+                (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) |
+                (_CAN_BREAK_TIME & _CAN_BURST & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP)
+            )
+        ),
+        (Region.CATHEDRAL_DEPTHS_LOOP_EXIT, Region.PATERNOST_BOTTOM, True_()),
+        (Region.CATHEDRAL_ENTRANCE_1, Region.CATHEDRAL_COURTYARD, True_()),
+        (
+            Region.CATHEDRAL_ENTRANCE_1, Region.CATHEDRAL_ENTRANCE_2,
+            _CAN_GRAPPLE & _CAN_BURST &
+            _TrickOr(LogicTrick.ABOVE_CATHEDRAL_ENTRANCE_WITHOUT_DOUBLE_JUMP, _CAN_DOUBLE_JUMP)
+        ),
+        (Region.CATHEDRAL_ENTRANCE_2, Region.CATHEDRAL_ENTRANCE_1, True_()),
+        (
+            Region.CATHEDRAL_ENTRANCE_2, Region.CATHEDRAL_ENTRANCE_3,
+            _CAN_GLAIVE_GRAPPLE & _CAN_BURST &
+            _TrickOr(LogicTrick.ABOVE_CATHEDRAL_ENTRANCE_WITHOUT_DOUBLE_JUMP, _CAN_DOUBLE_JUMP)
+        ),
+        (Region.CATHEDRAL_ENTRANCE_3, Region.CATHEDRAL_ENTRANCE_2, True_()),
+        (
+            Region.CATHEDRAL_MAIN, Region.CATHEDRAL_BACK,
+            _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)
+        ),
+        (Region.CATHEDRAL_MAIN, Region.CATHEDRAL_COURTYARD, True_()),
+        (
+            Region.CATHEDRAL_MAIN, Region.CATHEDRAL_MAIN_SECRET,
+            _CAN_RUPTURE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GRAPPLE)
+        ),
+        (Region.CATHEDRAL_MAIN, Region.PATERNOST, _HAS_THE_PATH),
+        (
+            Region.CATHEDRAL_MAIN, Region.PRISON_BLOCK,
+            _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GRAPPLE)
+        ),
+        (Region.CATHEDRAL_MAIN, Region.PRISON_CELL_1, True_()),  # Fail Paternost
+        (Region.CATHEDRAL_MAIN, Region.PRISON_CELL_4, True_()),  # Caught by Verrik
+        (Region.CATHEDRAL_MAIN_SECRET, Region.CATHEDRAL_MAIN, _CAN_RUPTURE & (_CAN_DOUBLE_JUMP | _CAN_BURST)),
+        (
+            Region.CATHEDRAL_UPPER, Region.CATHEDRAL_UPPER_BACK,
+            _CAN_GLAIVE_WARP | AtLeast(2, _CAN_DOUBLE_JUMP, _CAN_BURST, _CAN_GLAIVE_GRAPPLE)
+        ),
+        (Region.CATHEDRAL_UPPER, Region.PATERNOST, _HAS_THE_PATH),
+        (
+            Region.CATHEDRAL_UPPER_BACK, Region.CATHEDRAL_UPPER,
+            _CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE,
+        ),
+        (Region.CATHEDRAL_UPPER_BACK, Region.CATHEDRAL_BACK, True_()),
+        (Region.FORGOTTEN_ANNEX, Region.PATERNOST_BOTTOM, True_()),
+        (Region.LAKE_CENTRAL, Region.ACCESS_ELEVATOR_TOP, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
+        (
+            Region.LAKE_CENTRAL, Region.LAKE_EAST_TUNNEL,
+            (_CAN_JUMP_HIGHER & _CAN_GRAPPLE) |
+            (_CAN_BURST & _CAN_WALL_JUMP) |
+            _CAN_GLAIVE_WARP |
+            Filtered(
+                _HAS_OCEAN & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME) | _CAN_BURST | _CAN_GRAPPLE),
+                options=[_Trick(LogicTrick.EAST_LAKE_TUNNEL_WITH_DEATH_WARP)],
+            )
+        ),
+        (
+            Region.LAKE_CENTRAL, Region.LAKE_WEST,
+            _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_JUMP_HIGHER & _CAN_RUPTURE & _CAN_GLAIVE_WARP)
+        ),
+        (Region.LAKE_EAST, Region.ACCESS_ELEVATOR_TOP, _CAN_RUPTURE),
+        (Region.LAKE_EAST, Region.REFUGE, _CAN_GLAIVE_WARP),
+        (Region.LAKE_EAST, Region.LAKE_EAST_TUNNEL, _CAN_RUPTURE | (_CAN_GLAIVE_WARP & _CAN_BURST & _CAN_BREAK_TIME)),
+        (Region.LAKE_EAST, Region.VESTRY, _CAN_JUMP_HIGHER_OR_OCEAN),
+        (Region.LAKE_EAST_TUNNEL, Region.LAKE_CENTRAL, _CAN_GLAIVE_WARP | _CAN_GRAPPLE),
+        (Region.LAKE_EAST_TUNNEL, Region.LAKE_EAST, _CAN_RUPTURE | _CAN_GRAPPLE | _CAN_BURST),
+        (Region.LAKE_WEST, Region.LAKE_CENTRAL, _CAN_JUMP_HIGHER),
+        (
+            Region.LAKE_WEST, Region.RESERVOIR,
+            (
+                # Crossing the lake
+                (_CAN_GLAIVE_WARP | _CAN_GRAPPLE | _HAS_OCEAN) &
+                # Climbing the up the chute
+                (_CAN_WALL_JUMP | (_CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST))) &
+                # Getting past the barriers
+                _CAN_RUPTURE
+            ) |
+            # Glaive warping instead.
+            (_CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST))
+        ),
+        (Region.LOWER_CHAPEL, Region.ASSEMBLY_GATE, _CAN_BREAK_TIME & _CAN_BURST),
+        (
+            Region.LOWER_CHAPEL, Region.CATHEDRAL_DEPTHS_LOOP,
+            _CAN_BREAK_TIME & _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_GLAIVE_GRAPPLE)
+        ),
+        (Region.LOWER_CHAPEL, Region.PATERNOST_BOTTOM, _CAN_BREAK_TIME & _CAN_BURST),
+        (
+            Region.LOWER_CHAPEL, Region.WASH_EAST,
+            _CAN_GLAIVE_WARP & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
+        ),
+        (Region.OCEAN, Region.ASSEMBLY, True_()),
+        (Region.OCEAN, Region.CATHEDRAL_DEPTHS_CORPSE, True_()),
+        (Region.OCEAN, Region.LAKE_CENTRAL, True_()),
+        (Region.OCEAN, Region.LOWER_CHAPEL, True_()),
+        (Region.OCEAN, Region.SKY_CORPSE, True_()),
+        (Region.OCEAN, Region.SPILLWAYS_CORPSE, _CAN_LIGHT_GLAIVE),
+        (Region.OCEAN, Region.VIVARY, True_()),
+        (Region.OLD_QUARRY_ROAD_LOWER, Region.OLD_QUARRY_ROAD_UPPER, _CAN_GRAPPLE & _CAN_RUPTURE),
+        (Region.OLD_QUARRY_ROAD_LOWER, Region.REFUGE, True_()),
+        (Region.OLD_QUARRY_ROAD_LOWER, Region.WASH_PLATEAU, _CAN_GLAIVE_WARP),
+        (Region.OLD_QUARRY_ROAD_UPPER, Region.SKY_CORPSE, _CAN_GRAPPLE & _CAN_JUMP_HIGHER),
+        (Region.PATERNOST, Region.CATHEDRAL_COURTYARD, True_()),
+        (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_LOOP, True_()),
+        (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_LOOP_EXIT, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.CATHEDRAL_ENTRANCE_3, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.CATHEDRAL_MAIN, True_()),
+        (Region.PATERNOST, Region.CATHEDRAL_UPPER, True_()),
+        (Region.PATERNOST, Region.FORGOTTEN_ANNEX, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.LOWER_CHAPEL, _CAN_BURST & _CAN_BREAK_TIME),
+        (Region.PATERNOST, Region.PATERNOST_BOTTOM, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.PRISON_CELL_1, True_()),  # Fail repeatedly.
+        (
+            Region.PATERNOST_BOTTOM, Region.CATHEDRAL_DEPTHS_ANCHOR_NODE,
+            # Intended path.
+            (_CAN_BURST & _CAN_GRAPPLE) |
+            # Run through the thorns after getting up to the entrance.
+            (_CAN_BREAK_TIME & _CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP)) |
+            # Throw the glaive from above the statue.
+            (_CAN_GLAIVE_WARP & (_CAN_BURST | _CAN_GRAPPLE))
+        ),
+        (Region.PATERNOST_BOTTOM, Region.CATHEDRAL_DEPTHS_CORPSE, _CAN_BREAK_TIME & _CAN_BURST),
+        (
+            Region.PATERNOST_BOTTOM, Region.CATHEDRAL_DEPTHS_GRAVE,
+            _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP)
+        ),
+        (
+            Region.PATERNOST_BOTTOM, Region.CATHEDRAL_DEPTHS_LOOP_EXIT,
+            (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_BURST) |
+            (_CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST))
+        ),
+        (
+            Region.PATERNOST_BOTTOM, Region.FORGOTTEN_ANNEX,
+            (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_BURST) |
+            (_CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP))
+        ),
+        (
+            Region.PRISON_BLOCK, Region.PRISON_CELL_1,
+            # Carefully jumping past the gears.
+            (_CAN_BURST & (_CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE)) |
+            # Breaking time. Syncing and glaive warping provides a bloom.
+            (_CAN_GLAIVE_WARP & _CAN_BREAK_TIME & (_CAN_BURST | _CAN_WALL_JUMP | _CAN_GRAPPLE))
+        ),
+        (Region.PRISON_BLOCK, Region.PRISON_CELL_4, _CAN_GLAIVE_WARP & _CAN_BREAK_TIME & _CAN_BURST),
+        (
+            Region.PRISON_CELL_1, Region.PRISON_BLOCK,
+            (_CAN_BURST | _CAN_GLAIVE_WARP) & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE)
+        ),
+        (
+            Region.PRISON_CELL_1, Region.PRISON_CELL_3,
+            CanReachLocation(Location.UPPER_RIGHT_PRISON_CELL) & _HAS_THE_PATH
+        ),
+        (Region.PRISON_CELL_3, Region.PRISON_BLOCK, _CAN_GLAIVE_WARP & (_CAN_WALL_JUMP | _CAN_JUMP_HIGHER_OR_OCEAN)),
+        (
+            Region.PRISON_CELL_4, Region.CATHEDRAL_MAIN_SECRET,
+            _CAN_GLAIVE_WARP & (_CAN_WALL_JUMP | _CAN_JUMP_HIGHER_OR_OCEAN)
+        ),
+        (
+            Region.PROTOTYPE_NODE_LOWER, Region.PROTOTYPE_NODE_UPPER,
+            _CAN_GLAIVE_WARP & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_WALL_JUMP & _CAN_DOUBLE_JUMP))
+        ),
+        (Region.PROTOTYPE_NODE_UPPER, Region.ASSEMBLY_GATE, _CAN_GLAIVE_WARP),
+        (Region.PROTOTYPE_NODE_UPPER, Region.PROTOTYPE_NODE_LOWER, _CAN_GLAIVE_WARP),
+        (Region.REFUGE, Region.ASSEMBLY, True_()),
+        (Region.REFUGE, Region.LAKE_EAST, _CAN_GLAIVE_WARP & _CAN_RUPTURE),
+        (
+            Region.REFUGE, Region.OLD_QUARRY_ROAD_LOWER,
+            _CAN_GRAPPLE & (_HAS_GLAIVE | _CAN_BURST | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
+        ),
+        (Region.REFUGE, Region.WASH_WEST, (_CAN_GRAPPLE & _CAN_JUMP_HIGHER_OR_OCEAN) | (_CAN_DOUBLE_JUMP & _CAN_BURST)),
+        (
+            Region.REFUGE, Region.VESTRY,
+            _CAN_GLAIVE_WARP | AtLeast(2, _CAN_BURST, _CAN_DOUBLE_JUMP, _CAN_GLAIVE_GRAPPLE)
+        ),
+        (Region.RESERVOIR, Region.LAKE_WEST, _CAN_GRAPPLE),
+        (
+            Region.SKY, Region.SKY_CORPSE,
+            # Break time & burst through the door.
+            (_CAN_BREAK_TIME & _CAN_BURST) |
+            # Sync and warp to Tetsa's lab, then...
+            (_CAN_GLAIVE_WARP & _CAN_BREAK_TIME & _CAN_JUMP_HIGHER) |  # break time
+            (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP)  # throw the glaive through the door
+        ),
+        (
+            Region.SKY, Region.WINDMILL_103,
+            (
+                _CAN_GRAPPLE & (_CAN_GLAIVE_WARP | (_CAN_BREAK_TIME & _HAS_OCEAN)) &
+                _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE)
+            ) |
+            Filtered(
+                _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_GLAIVE_WARP,
+                options=[_Trick(LogicTrick.SKY_TO_WINDMILL_103_GLAIVE_WARP)],
+            ) |
+            Filtered(
+                _CAN_GRAPPLE & _CAN_GLAIVE_WARP,
+                options=[_Trick(LogicTrick.SKY_TO_WINDMILL_103_GLAIVE_WARP_EXPERT)],
+            )
+        ),
+        (Region.SKY_CORPSE, Region.OLD_QUARRY_ROAD_UPPER, True_()),
+        (Region.SKY_CORPSE, Region.SKY, _HAS_OCEAN | (_CAN_BREAK_TIME & _CAN_BURST)),
+        (Region.SPILLWAYS_1, Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, True_()),
+        (Region.SPILLWAYS_1, Region.SPILLWAYS_2, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP)),
+        (Region.SPILLWAYS_1, Region.SPILLWAYS_3, _CAN_RUPTURE),
+        (Region.SPILLWAYS_1, Region.SPILLWAYS_ACCESS_3, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
+        (Region.SPILLWAYS_2, Region.SPILLWAYS_3, _CAN_GRAPPLE),
+        (
+            Region.SPILLWAYS_3, Region.SPILLWAYS_1,
+            _CAN_RUPTURE & (_CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_BURST))
+        ),
+        (Region.SPILLWAYS_3, Region.SPILLWAYS_4, _HAS_GLAIVE & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GRAPPLE)),
+        (
+            Region.SPILLWAYS_4, Region.SPILLWAYS_1,
+            _CAN_RUPTURE & _CAN_LIGHT_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GRAPPLE)
+        ),
+        (
+            Region.SPILLWAYS_4, Region.SPILLWAYS_3,
+            Filtered(
+                _CAN_BREAK_TIME & _CAN_BURST & _CAN_LIGHT_GLAIVE & _CAN_GLAIVE_WARP,
+                options=[_Trick(LogicTrick.SPILLWAYS_BACKWARDS_WITH_BLOOM)]
+            )
+        ),
+        (Region.SPILLWAYS_4, Region.SPILLWAYS_ANCHOR_NODE, True_()),
+        (Region.SPILLWAYS_ACCESS_1, Region.ASSEMBLY, _HAS_GLAIVE),
+        (Region.SPILLWAYS_ACCESS_1, Region.CATHEDRAL_UPPER, _HAS_THE_PATH),
+        (
+            Region.SPILLWAYS_ACCESS_1, Region.SPILLWAYS_ACCESS_2,
+            _CAN_RUPTURE & (_CAN_WALL_JUMP | _CAN_JUMP_HIGHER | _CAN_GLAIVE_WARP)
+        ),
+        (Region.SPILLWAYS_ACCESS_2, Region.ACCESS_ELEVATOR, _CAN_GLAIVE_WARP & (_CAN_GRAPPLE | _CAN_BURST)),
+        (
+            Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_1,
+            _CAN_RUPTURE & (_CAN_JUMP_HIGHER_OR_OCEAN | _CAN_GLAIVE_WARP)
+        ),
+        (Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_3, _HAS_GLAIVE),
+        (Region.SPILLWAYS_ACCESS_3, Region.SPILLWAYS_1, _CAN_GLAIVE_WARP),
+        (Region.SPILLWAYS_ACCESS_3, Region.SPILLWAYS_ACCESS_2, _HAS_GLAIVE),
+        (Region.SPILLWAYS_ANCHOR_NODE, Region.SPILLWAYS_4, _CAN_GLAIVE_WARP & _CAN_LIGHT_GLAIVE),
+        (Region.SPILLWAYS_ANCHOR_NODE, Region.SPILLWAYS_CORPSE, _CAN_JUMP_HIGHER),
+        (
+            Region.SPILLWAYS_CORPSE, Region.SPILLWAYS_ANCHOR_NODE,
+            _CAN_JUMP_HIGHER | Filtered(_CAN_WALL_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
+        ),
+        (Region.VESTRY, Region.LAKE_EAST, True_()),
+        (Region.VESTRY, Region.REFUGE, True_()),
+        (Region.WASH_EAST, Region.CATHEDRAL_COURTYARD, _CAN_JUMP_HIGHER_OR_OCEAN),
+        (Region.WASH_EAST, Region.WASH_PLATEAU, _CAN_JUMP_HIGHER),
+        (Region.WASH_PLATEAU, Region.REFUGE, _CAN_WALL_JUMP & _CAN_JUMP_HIGHER_OR_OCEAN & _HAS_GLAIVE),
+        (Region.WASH_PLATEAU, Region.WASH_EAST, True_()),
+        (Region.WASH_PLATEAU, Region.WASH_WEST, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (
+            Region.WASH_PLATEAU, Region.WINDMILL_103,
+            _CAN_GLAIVE_WARP | (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE & _CAN_BURST)
+        ),
+        (Region.WASH_WEST, Region.REFUGE, _CAN_JUMP_HIGHER_OR_OCEAN),
+        (
+            Region.WASH_WEST, Region.WASH_PLATEAU,
+            _CAN_GLAIVE_GRAPPLE |
+            (_CAN_BURST & (_CAN_WALL_JUMP | (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE)))
+        ),
+        (
+            Region.WINDMILL_103, Region.SKY,
+            _CAN_GRAPPLE & (_CAN_BURST | (_CAN_DOUBLE_JUMP & (_CAN_WALL_JUMP | _HAS_GLAIVE)))
+        ),
+        (Region.WINDMILL_103, Region.WASH_EAST, True_()),
+    ]:
         world.set_rule(world.get_entrance(f"{src} to {dst}"), rule)
-
-    # NOTE: When adding location rules, it's possible -- but very difficult -- to escape the upper or back of Cathedral
-    # without The Path.
-    # Should be a trick to only need: Double Jump, Rupture, Glaive, and Grapple.
-    # Adding Folding should put it back in logic.
 
 
 def _set_all_location_rules(world: EchoWeaverWorld) -> None:
     for location, rule in [
-        (
-            Location.DRAINED_RESERVOIR,
-            # You need to get up the thing, plus rupture the wall. Any combination works
-            # But you need wall jump if you don't have glaive
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # With Folding, you need to get up to the piece, which requires only burst or grapple
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.WEST_LAKE_CAVE,
-            # Little puzzle, need to jump glaiveless, so no just Grapple
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
+        (Location.DRAINED_RESERVOIR, _CAN_RUPTURE & (_CAN_BURST | _CAN_GRAPPLE)),
+        (Location.WEST_LAKE_CAVE, _CAN_RUPTURE & _CAN_GLAIVE_WARP & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GRAPPLE)),
         (
             Location.WEST_COMMS_PLINTH,
-            # Either Fold in and jump
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # Or come via the top
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Only glaive warping is required with a trick.
-            And(_CAN_GLAIVE_WARP, options=[_Trick(options.LogicTrick.WEST_COMMS_PLINTH_GLAIVE_WARP)])
+            CanReachWithoutOcean(Region.LAKE_WEST) & (
+                # Glaive warp & jump:
+                (_CAN_GLAIVE_WARP & _TrickOr(LogicTrick.WEST_COMMS_PLINTH_GLAIVE_WARP, _CAN_BURST | _CAN_GRAPPLE)) |
+                # Over the top:
+                _CAN_GLAIVE_GRAPPLE |
+                (_CAN_BURST & _CAN_DOUBLE_JUMP)
+            )
         ),
-        (
-            Location.ABOVE_PUMPHOUSE,
-            # Fold in, move on
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Two moves to access the area plus break
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Two moves plus burst
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Ocean to Central Comms, then wait for the lake to drain.
-            (_HAS_OCEAN & _CAN_DOUBLE_JUMP & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
-            (_HAS_OCEAN & _CAN_BURST & _CAN_GLAIVE_GRAPPLE)
-        ),
+        (Location.ABOVE_PUMPHOUSE, _CAN_BURST | (_CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _HAS_GLAIVE))),
         (
             Location.NOVA_AT_LAKE,
-            # Glaive up to town, Banish Nova, Drop down the hole, open the dark room, throw the glaive back to refuge,
-            # Go to top of cathedral, , walk down to courtyard, Banish Nova, warp back to refuge, banish nova again,
-            # warp to pipe, walk off the pier
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake, find her
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake, find her
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Glaiveless to Courtyard, Wait for nova to come, banish her, path to town, banish her, path to lake, find
-            # her.
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
-            # her
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
-            # her
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
-            # her
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE)
+            # Nova's quests are difficult to represent because the player needs to reach multiple
+            # in the same loop, which isn't easily modelled with rules. Instead, we capture what's
+            # needed to reach and move between each location. This isn't comprehensive, but it's
+            # okay to omit unpleasant routes.
+            CanReachRegion(Region.CATHEDRAL_COURTYARD) & CanReachRegion(Region.REFUGE) & (
+                # Use the Ocean to get back to the start between each location.
+                _HAS_OCEAN |
+                # Use Ivo's shortcuts to get between locations.
+                (CanReachRegion(Region.RESERVOIR) & _CAN_GLAIVE_WARP) |
+                # A (generous) approximation of what's required to walk from the Cathedral Courtyard
+                # to Refuge and then West Lake.
+                (_CAN_RUPTURE & _CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST))
+            )
         ),
-        (
-            Location.CENTRAL_LAKEBED,
-            # Fold plus any move
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Two moves to access the area plus break
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Take Ocean to Central Comms, then wait for the lake to drain
-            (_HAS_OCEAN & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE))
-        ),
+        (Location.CENTRAL_LAKEBED, (_CAN_GLAIVE_GRAPPLE | _CAN_BURST)),
         (
             Location.CENTRAL_COMMS_PLINTH,
-            # Methods to get Ivo seed there, then fold in
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            # If not folding in, you have to bring a bloom
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
+            # Bring an Ivo seed there, then glaive warp.
+            (CanReachRegion(Region.RESERVOIR) & _CAN_GRAPPLE & _CAN_GLAIVE_WARP) |
+            # Bring a bloom and burst in.
+            (CanReachWithoutOcean(Region.LAKE_CENTRAL) & _CAN_BREAK_TIME & _CAN_BURST)
         ),
-        (
-            Location.EAST_SHORE_SECRET,
-            # Minimum requirements
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
-        (
-            Location.EAST_LAKE_TUNNEL,
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Normal pathing + Rupture
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Add Glaive to glaiveless, remove double jump
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
-        ),
+        (Location.EAST_SHORE_SECRET, (_CAN_RUPTURE & _CAN_GLAIVE_WARP)),
+        (Location.EAST_LAKE_TUNNEL, _CAN_BURST | _CAN_GRAPPLE),
         (
             Location.EAST_COMMS_PLINTH,
-            # Fold in and Break through
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Everything else is just complete it like normal
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE)
+            CanReachWithoutOcean(Region.LAKE_EAST) & (
+                _CAN_GLAIVE_GRAPPLE |
+                (_CAN_DOUBLE_JUMP & _CAN_BURST) |
+                (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GLAIVE_WARP)
+            )
         ),
-        (
-            Location.BELOW_EAST_COMMS,
-            # You can just do it, throw the glaive when at the bottom
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Either Burst or Grapple can be used, just have to get here
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
-        ),
+        (Location.BELOW_EAST_COMMS, _CAN_GLAIVE_GRAPPLE | _CAN_BURST | _CAN_GLAIVE_WARP),
         (
             Location.FLOODED_ARBORETUM,
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Work Backwards using death warps from Central Comms
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Coming From Spawn, beat the gate, escort the bloom
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
+            _CAN_BREAK_TIME & (
+                # Bursting through the barrier from the Vestry
+                (
+                    _HAS_OCEAN & _CAN_BURST &
+                    _TrickOr(
+                        LogicTrick.FLOODED_ARBORETUM_WITH_DEATH_WARP_BURST,
+                        _CAN_WALL_JUMP | _CAN_DOUBLE_JUMP | _HAS_GLAIVE
+                    )
+                ) |
+                # Through the gate in Refuge
+                (_CAN_GLAIVE_WARP & (_CAN_GRAPPLE | _CAN_WALL_JUMP | _CAN_BURST))
+            )
         ),
         (
             Location.VESTRY_SUPPLY_CRATE,
-            # Get to Vestry, use a movement to get to the roll
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless, plus glaive
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Work Backwards using death warps from Central Comms
-            (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            _HAS_GLAIVE & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP))
         ),
-        (
-            Location.WASH_PLATEAU,
-            # From Refuge, just do the normal path
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Or From top of cathedral
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # From top of Cathedral
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_GLAIVE)
-        ),
-        (
-            Location.WASH_PLINTH,
-            # Just do it
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE)
-        ),
-        (
-            Location.ABOVE_CATHEDRAL_GATE,
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Top of Cathedral, on balcony, land on balcony, jump towards courtyard, land on a thing, parkour
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE) |
-            # Top of Cathedral, just to courtyard, pull yourself up, parkour, double jump to win
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.CATHEDRAL_BALCONY,
-            # Go to top of Cathedral. On balcony, land ON the balcony
-            (_CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
-        ),
+        (Location.WASH_PLATEAU, True_()),
+        (Location.WASH_PLINTH, _CAN_JUMP_HIGHER_OR_OCEAN),
+        (Location.ABOVE_CATHEDRAL_GATE, True_()),
+        (Location.CATHEDRAL_BALCONY, True_()),
         (
             Location.GREAT_LOOM_CONTROL_PLINTH,
-            # Top of Cathedral, go down a floor, grab the key, warp up, Do the room.
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
-            # Top of Cathedral, ferrying bloom. Use Bloom, Go up middle shaft
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            _CAN_GLAIVE_WARP & (
+                # Sync & glaive warp with a bloom from the start.
+                (_CAN_BREAK_TIME & _CAN_BURST) |
+                (
+                    CanReachWithoutOcean(Region.CATHEDRAL_UPPER) & (
+                        # Get a key from the back of the Cathedral. Logic from CATHEDRAL_BACK->CATHEDRAL_UPPER_BACK.
+                        (_CAN_GRAPPLE | (_CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP))) |
+                        # Get a key from the front of the Cathedral.
+                        (_HAS_THE_PATH & (_CAN_RUPTURE | _CAN_BURST | _CAN_DOUBLE_JUMP))
+                    )
+                )
+            )
         ),
-        (
-            Location.CATHEDRAL_GEAR_ROOM,
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Go to the top, do the jump puzzle
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            # If you have Folding, you literally just throw right after the book
-            (_HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.LOWER_CHAPEL_SECRET,
-            # Glaiveless pathing
-            (_CAN_BURST & _CAN_BREAK_TIME) |
-            # Ocean Pathing
-            (_CAN_BURST & _HAS_OCEAN) |
-            # Dying in front of Verrik Spawns your corpse up, so you don't need wall jump
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN) |
-            # Ocean Pathing with Glaive
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # With the sync, just normal pathing to the secret
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD)
-        ),
+        (Location.CATHEDRAL_GEAR_ROOM, _CAN_JUMP_HIGHER | _CAN_GLAIVE_WARP | _CAN_BREAK_TIME),
+        (Location.LOWER_CHAPEL_SECRET, _CAN_JUMP_HIGHER),
         (
             Location.FORGOTTEN_ANNEX_PLINTH,
-            # Only option for In Bounds
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
+            # The requirements for the plinth are sufficient to reach the Forgotten Annex, so
+            # CanReachWithoutOcean is unnecessary.
+            _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP
         ),
-        (
-            Location.FORGOTTEN_ANNEX_SECRET,
-            # Only Option
-            (_CAN_BURST & _CAN_BREAK_TIME),
-        ),
-        (
-            Location.CATHEDRAL_DEPTHS_DARK_ROOM,
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # With folding, you can use either ability, keep moving, and throw the glaive above the warp
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # To use grapple, you'd need break time for the first room to get past the jump from below
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with the Glaive, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Or Break Time
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # And you need wall Jump if you have double jump
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE)
-        ),
+        (Location.FORGOTTEN_ANNEX_SECRET, _CAN_BURST & _CAN_BREAK_TIME),
+        (Location.CATHEDRAL_DEPTHS_DARK_ROOM, _CAN_BURST | (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE)),
         (
             Location.CATHEDRAL_DEPTHS_SARCOPHAGI,
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # With folding, you can use either ability, keep moving, and throw the glaive above the warp
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # To use grapple, you'd need break time for the first room to get past the jump from below
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with the Glaive, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Or Break Time
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # And you need wall Jump if you have double jump
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            _CAN_BURST |
+            (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE) |
+            Filtered(_CAN_GLAIVE_WARP, options=[_Trick(LogicTrick.CATHEDRAL_DEPTHS_DARK_ROOM_GLAIVE_WARP)])
         ),
         (
             Location.CATHEDRAL_DEPTHS_PLINTH,
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # With folding, you can use either ability, keep moving, and throw the glaive above the warp
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # To use grapple, you'd need break time for the first room to get past the jump from below
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with the Glaive, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Or Break Time
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # And you need wall Jump if you have double jump
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            CanReachWithoutOcean(Region.CATHEDRAL_DEPTHS_LOOP) & (
+                # Normal route, cutting down the sacophagi.
+                (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & (_CAN_GRAPPLE | _CAN_BURST)) |
+                # Careful jump between the saw blades.
+                (_CAN_BURST & _CAN_GRAPPLE) |
+                # With a bloom.
+                (
+                    _CAN_BREAK_TIME & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP)) & (
+                        _CAN_GLAIVE_WARP | Filtered(_HAS_THE_PATH, options=[_Trick(LogicTrick.FERRY_BLOOMS)])
+                    )
+                ) |
+                Filtered(
+                    _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GRAPPLE),
+                    options=[_Trick(LogicTrick.CATHEDRAL_DEPTHS_DARK_ROOM_GLAIVE_WARP)]
+                )
+            )
         ),
         (
             Location.PRISON_BLOCK_PLINTH,
-            # Glaive gets you to the top of the cathedral. With Folding, you just go to the right. With Recall, you
-            # take the paternost down. Solving the jumping puzzle can be done with any basic movement, double jump
-            # requires wall jump to clear the jump above the key. Prison itself is solvable with any basic movement.
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless, Pathing to elevator, clear the gap, go down grab a bloom, go to the top, cross the long
-            # line, go down, burst your way through
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
+            (CanReachWithoutOcean(Region.ACCESS_ELEVATOR) & _HAS_GLAIVE) |
+            # Glaiveless.
+            Filtered(
+                _CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_THE_PATH,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)]
+            )
         ),
         (
             Location.ACCESS_ELEVATOR_PLINTH,
-            # Using routing from the book, go the LONG way to spillways, jump the gap
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Basics + way across spike pit
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            (CanReachWithoutOcean(Region.ACCESS_ELEVATOR) & _HAS_GLAIVE & _CAN_DOUBLE_JUMP & _CAN_BURST) |
+            # Sync at the Spillways and bring a bloom up the elevator.
+            (
+                CanReachRegion(Region.SPILLWAYS_1) & _CAN_GLAIVE_WARP & _CAN_BREAK_TIME &
+                # From ACCESS_ELEVATOR_SHAFT_BOTTOM -> ACCESS_ELEVATOR
+                (_HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | (_CAN_JUMP_HIGHER & _CAN_WALL_JUMP))
+            ) |
+            # With a bloom from the start.
+            # TODO: This assumes the Spillways Access 2 shortcut is not randomized.
+            (
+                _CAN_BREAK_TIME & _CAN_RUPTURE & _CAN_GLAIVE_WARP & (
+                    _CAN_BURST |
+                    (_CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP))
+                )
+            )
         ),
         (
             Location.SPILLWAYS_PLINTH,
-            # Don't believe there is any way to get a Bloom here using less abilites
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            # Sync in Spillways and bring a bloom from the start.
+            (_CAN_GLAIVE_WARP & _CAN_BREAK_TIME & _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP | _CAN_GRAPPLE)) |
+            # Via the locked door.
+            (
+                _CAN_GLAIVE_WARP & _CAN_RUPTURE & (
+                    (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) |
+                    (_CAN_BURST & (_CAN_GRAPPLE | _CAN_WALL_JUMP | _CAN_DOUBLE_JUMP))
+                )
+            ) |
+            # Bringing a bloom from the start to the Cathedral and then west to the Spillways elevator.
+            Filtered(
+                _CAN_BREAK_TIME & _CAN_BURST & _HAS_THE_PATH & _CAN_DOUBLE_JUMP & _CAN_RUPTURE,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)]
+            )
         ),
-        (
-            Location.SPILLWAYS_UNLIT_TORCH_ROOM,
-            # Only one method in
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
-        (
-            Location.ACCESS_ELEVATOR_SHAFT,
-            # Either long way without folding, or just fold in
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
-        (
-            Location.CENTRAL_SPILLWAYS_SPIKE_ROOM,
-            # Long way, or Fold in, plus a method to get the water lowered
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
+        (Location.SPILLWAYS_UNLIT_TORCH_ROOM, _CAN_GLAIVE_WARP),
+        (Location.ACCESS_ELEVATOR_SHAFT, True_()),
+        (Location.CENTRAL_SPILLWAYS_SPIKE_ROOM, _HAS_GLAIVE & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)),
         (
             Location.ANCHOR_NODE_VERA_LEDGE,
-            # Either Corpse Warp plus height to make it up
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            # Long Way
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Fold In
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            _CAN_BURST | _CAN_GLAIVE_GRAPPLE |
+            Filtered(_HAS_OCEAN & _CAN_WALL_JUMP & _CAN_DOUBLE_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
         ),
-        (
-            Location.SPILLWAYS_LAKEBED_LEFT,
-            # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            # Fold In, grab the bloom from the corpse in spillways
-            (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Long Way, grab the bloom from the corpse in spillways
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
-        ),
-        (
-            Location.SPILLWAYS_LAKEBED_CENTER,
-            # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            # Fold In, grab the bloom from the corpse in spillways
-            (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Long Way, grab the bloom from the corpse in spillways
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
-        ),
-        (
-            Location.SPILLWAYS_LAKEBED_RIGHT,
-            # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
-            # Fold In, grab the bloom from the corpse in spillways
-            (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Long Way, grab the bloom from the corpse in spillways
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
-        ),
-        (
-            Location.BACK_OF_SPILLWAYS_ACCESS_TUNNEL,
-            # Glaive open the left, you have to rupture the left wall. Then just make it over a small bump with your
-            # own flavour
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
-        (
-            Location.FRONT_OF_SPILLWAYS_ACCESS_TUNNEL,
-            # Enter the room to the left by breaking it. Enter top area with break + burst or folding.
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_HAS_GLAIVE & _HAS_FOLD)
-        ),
+        (Location.SPILLWAYS_LAKEBED_LEFT, _HAS_OCEAN | (_CAN_BREAK_TIME & _CAN_JUMP_HIGHER)),
+        (Location.SPILLWAYS_LAKEBED_CENTER, _HAS_OCEAN | (_CAN_BREAK_TIME & _CAN_JUMP_HIGHER)),
+        (Location.SPILLWAYS_LAKEBED_RIGHT, _HAS_OCEAN | (_CAN_BREAK_TIME & _CAN_JUMP_HIGHER)),
+        (Location.BACK_OF_SPILLWAYS_ACCESS_TUNNEL, True_()),
+        (Location.FRONT_OF_SPILLWAYS_ACCESS_TUNNEL, _CAN_GLAIVE_WARP | (_HAS_GLAIVE & _CAN_BREAK_TIME & _CAN_BURST)),
         (
             Location.END_OF_TUTORIAL_SECRET,
-            # Double and Burst let you do tutorial area,
-            (_CAN_DOUBLE_JUMP) |
-            (_CAN_BURST) |
-            # Glaive Grapple lets you do the tutorial
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Wall Jump lets you get to the room with the switch, Ocean lets you corpse warp and get height
-            (_CAN_WALL_JUMP & _HAS_OCEAN) |
-            # Folding lets you go to Refuge, fall down, use the platform, roll in, hurl your glaive into the platform,
-            # roll back to the prior room, fall down, then warp with height
-            (_HAS_GLAIVE & _HAS_FOLD)
+            # Via the normal path.
+            _CAN_JUMP_HIGHER_OR_OCEAN |
+            # Dropping down from Refuge, then glaive warping again for height.
+            _CAN_GLAIVE_WARP
         ),
         (
             Location.ASSEMBLY_PLINTH,
-            # Folding or Rupture needed to trigger removing the red wall. Wall Jump needed to get up column,
-            # Burst/Double Jump needed to make the last jump at the end
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # Break time + Burst gets you into the area. Glaive Grapple or Wall Jump makes it up the column
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
+            # Remove laser barrier and place glaive to enter.
+            (
+                (_CAN_GLAIVE_WARP | _CAN_RUPTURE) & _CAN_WALL_JUMP &
+                _TrickOr(LogicTrick.ASSEMBLY_PLINTH_WALL_JUMP, _CAN_DOUBLE_JUMP | _CAN_BURST)
+            ) |
+            # Break time and burst through the barriers.
+            (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_GLAIVE_GRAPPLE | _CAN_WALL_JUMP))
         ),
-        (
-            Location.ASSEMBLY_GATE_CONTROL_PLINTH,
-            # Burst from first room, use elevator, Break through gate.
-            (_CAN_BURST & _CAN_BREAK_TIME) |
-            # Break Time or Sync needed to beat the gate. Double Jump or Grapple needed to get height. Burst can be
-            # used if using Sync
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.PROTOTYPE_NODE_PLINTH,
-            # Recall needed if using the normal path. Double Jump+Wall Jump or Burst needed to make it up in the maze
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE) |
-            (_CAN_BURST & _HAS_GLAIVE) |
-            # Go to initial sync, drop glaive to second sync, warp right, open, throw right, warp right, roll left,
-            # throw left, warp to glaive, drop glaive, roll right, warp to glaive, do the plinth as normal
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD)
-        ),
+        (Location.ASSEMBLY_GATE_CONTROL_PLINTH, CanReachWithoutOcean(Region.LOWER_CHAPEL) & _CAN_JUMP_HIGHER),
+        (Location.PROTOTYPE_NODE_PLINTH, _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)),
         (
             Location.LOWER_CHAPEL_SKYBRIDGE,
-            # Make it past the Door, then go down, either rupture or break burst
-            (_HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_BREAK_TIME) |
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            _CAN_RUPTURE |
+            (_CAN_BREAK_TIME & _CAN_BURST & _TrickOr(LogicTrick.SKYBRIDGE_WITH_BURST, _CAN_DOUBLE_JUMP))
         ),
         (
             Location.OLD_QUARRY_ROAD_PLINTH,
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
-            # Ocean up, use the sync point
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD)
+            (
+                CanReachWithoutOcean(Region.OLD_QUARRY_ROAD_UPPER) & _CAN_GRAPPLE &
+                (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
+            ) |
+            (
+                CanReachWithoutOcean(Region.SKY_CORPSE) & _CAN_BREAK_TIME &
+                (_CAN_GRAPPLE | _CAN_BURST)
+            )
         ),
         (
             Location.NEAR_OLD_QUARRY_ROAD_PLINTH,
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
+            (_CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
+            (CanReachRegion(Region.SKY_CORPSE) & _CAN_BREAK_TIME & (_CAN_GRAPPLE | _CAN_BURST))
         ),
         (
             Location.WINDMILL_101_CLIMB,
-            # Ocean up, grab the bloom, Go up a bit, throw the glaive to the left, grab the bloom, warp to the glaive,
-            # break midair
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Ocean up, Sync, churn, grab a bloom, warp to sync, Go up a bit, throw the glaive to the left, grab the
-            # bloom, warp to the glaive, break midair
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Ocean up, you can jump the trees, till the grapple, Chain grapple, glaive grapple to the left
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Ocean up, grabbing a bloom on the way. Jump the trees till you can grapple. Grapple onto the jellyfish,
-            # break, walk
-            (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            # Ferry Bloom from top of cathedral, bloom into lower quarry. Parkour up to the corpse, bloom to the main
-            # area, you have enough time to burst up a bit and make it to the Enth
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
+            # Normal route.
+            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
+            # Throw the glaive to the left and warp to it instead of grappling. Either burst or break time to get past
+            # the thorns.
+            (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP & (_CAN_BURST | _CAN_BREAK_TIME)) |
+            # Bring a bloom from the weaver corpse and break time to run across the thorns.
+            (_HAS_OCEAN & _CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & (_CAN_GRAPPLE | _CAN_BURST)) |
+            # Tricks.
+            Filtered(_CAN_GLAIVE_WARP & _CAN_BURST, options=[_Trick(LogicTrick.WINDMILL_101_WARP)]) |
+            Filtered(_CAN_DOUBLE_JUMP & _CAN_GRAPPLE, options=[_Trick(LogicTrick.WINDMILL_101_SLIDE_JUMP)]) |
+            Filtered(
+                 _CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP,
+                 options=[_Trick(LogicTrick.WINDMILL_101_SLIDE_JUMP), _Trick(LogicTrick.WINDMILL_101_WARP)],
+            )
         ),
-        (
-            Location.EARLY_INITIATION_SITE_CLIMB,
-            # Warp up, Jump your way over, double jump and burst up, throw right, lodge it in the jellyfish
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            # Warp up, jump over doing a long jump to make the grapple
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
-            # Ocean and climb up.
-            (_HAS_OCEAN & _CAN_BURST & _CAN_GRAPPLE & _CAN_DOUBLE_JUMP)
-        ),
+        (Location.EARLY_INITIATION_SITE_CLIMB,  _CAN_GRAPPLE & (_HAS_GLAIVE | _CAN_BURST)),
         (
             Location.DRIFTING_QUARRY_PLINTH,
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE)
+            # TODO: This doesn't account for syncing. If we instead had 2 copies of each region, we could instead have
+            # sync points allow an "ocean" area to a non-ocean area.
+            CanReachWithoutOcean(Region.WINDMILL_103) & (
+                (_CAN_RUPTURE & _CAN_GRAPPLE) |
+                Filtered(
+                    _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                    options=[_Trick(LogicTrick.DRIFTING_QUARRY_PLINTH_WARP)],
+                )
+            )
         ),
-        (
-            Location.BELOW_DRIFTING_QUARRY_PLINTH,
-            # You can chuck from on top of the balcony left and get right there
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # Get Below the target, Double Jump or Wall jump, Burst up, Grapple, repeat
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
-        ),
+        (Location.BELOW_DRIFTING_QUARRY_PLINTH,  True_()),
         (
             Location.INITIATION_SITE_PLINTH,
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
+            CanReachWithoutOcean(Region.SKY) & _CAN_BREAK_TIME & _CAN_GRAPPLE & _HAS_THE_PATH & (
+                # Without glaive
+                (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST) |
+                # With glaive + sync
+                (_CAN_GLAIVE_WARP & _CAN_BURST) |
+                Filtered(
+                    _HAS_GLAIVE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP,
+                    options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
+                )
+            )
         ),
         (
             Location.PROTOTYPE_NODE,
-            # Same as the plinth, you just get to ferry a bloom
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
+            _CAN_BREAK_TIME & _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)
         ),
 
         # Remnant of a Weaver locations
         (
             Location.RESERVOIR_ENTRANCE,
-            # You need to get up the thing, plus rupture the wall. Any combination works
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # But you need wall jump if you don't have glaive
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Ladder up the wall, ladder up towards the right bug, facetank and just jump over his next charge, then
-            # either grapple or burst up, or fold up and cancel with double jump
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD)
+            (_CAN_RUPTURE & _CAN_GRAPPLE & (_CAN_WALL_JUMP | _CAN_JUMP_HIGHER_OR_OCEAN)) |
+            Filtered(_CAN_BURST | _CAN_WALL_JUMP, options=[_Trick(LogicTrick.JUMP_OVER_RESERVOIR_SHIELD_ENEMY)])
         ),
         (
             Location.EAST_LAKE_DRAINABLE_CAVE,
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Letting you ferry a Bloom
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            # Need recall since you can't ferry both bloom and glaive
-            (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Folding plus a single move and break to beat the water
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Single move plus folding and rupture
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Or you can just get down there with Rupture from above
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE)
+            (
+                # Drain the cave or break time.
+                (_CAN_RUPTURE | (_CAN_BREAK_TIME & (_HAS_OCEAN | _CAN_GLAIVE_WARP))) |
+                # Movement abilities required to jump up inside.
+                (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
+            )
         ),
         (
             Location.EAST_COMMS_ALCOVE,
-            # Folding Plus Rupture
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Glaiveless, plus glaive
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
+            _CAN_RUPTURE & (
+                # Glaive warp up.
+                _CAN_GLAIVE_WARP |
+                # Jump up.
+                (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE & _CAN_BURST) |
+                # Break time and burst down.
+                (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | Filtered(
+                    _CAN_DOUBLE_JUMP & _HAS_THE_PATH,
+                    options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+                )))
+            )
         ),
         (
             Location.VESTRY_SECRET,
-            # From Spawn, just go up to it
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Work Backwards using death warps from Central Comms
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            _CAN_RUPTURE |
+            (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_GLAIVE_WARP | _HAS_OCEAN | Filtered(
+                _HAS_THE_PATH & _CAN_DOUBLE_JUMP,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)]
+            )))
         ),
         (
             Location.RUPTURE_TUTORIAL,
-            # Doing the Rupture tutorial
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            _CAN_GLAIVE_WARP & _CAN_RUPTURE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)
         ),
-        (
-            Location.WASH_CAVE,
-            # From Cathedral Top
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Note: This thin wall in NOT Breakable, so this is the only path
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.ABOVE_CATHEDRAL_ENTRANCE,
-            # Cathedral top, stand on balcony, hit it on the way down
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
-        ),
-        (
-            Location.CENTRAL_CATHEDRAL_SECRET,
-            # Here's a fun one. Warp to the top of the cathedral. Go down, drop the boxes, go towards Z's room, book
-            # warp and return
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # That will force the map to reset, but the Cathedral box despawns the top box, so you now have access.]
-            # Just jump back, rupture it open, Profit
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # If flinging is considered “glitch”, the path is open the door to the right, go back to the paternost, do
-            # the jump puzzle up there, book and back
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Can be done via the prison trap. If you come while he is in the prison, you can pre-set the glaive, and
-            # not require recall
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.NEAR_ANCHOR_NODE_MERCY,
-            # Minimum requirements, just fall from above, grabbing a spare from the nexus if needed
-            (_CAN_BURST & _CAN_BREAK_TIME)
-        ),
+        (Location.WASH_CAVE, _CAN_GLAIVE_WARP),
+        (Location.ABOVE_CATHEDRAL_ENTRANCE, True_()),
+        (Location.CENTRAL_CATHEDRAL_SECRET, _CAN_JUMP_HIGHER),
+        (Location.NEAR_ANCHOR_NODE_MERCY, _CAN_BURST & _CAN_BREAK_TIME),
         (
             Location.UPPER_RIGHT_PRISON_CELL,
-            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst
-            # right. You can then burst under that big gear, and then fall down, and burst into the cell itself
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can
-            # burst, and jump to get up to the top
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            # Just bring a bloom to the room.
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
+            # Carefully jump through the saw blades. Double jump + wall jump and double jump + burst should use the
+            # right-hand side and take a hit (0.5 damage).
+            AtLeast(2, _CAN_DOUBLE_JUMP, _CAN_WALL_JUMP, _CAN_BURST, _CAN_GLAIVE_GRAPPLE) |
+            (_CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST)) |
+            Filtered(_CAN_WALL_JUMP, options=[_Trick(LogicTrick.PRISON_CELL_WALL_JUMP)]) |
+            # Break time.
+            (_CAN_BREAK_TIME & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE) & (
+                _HAS_OCEAN | _CAN_GLAIVE_WARP |
+                # Via the Upper Cathedral shortcut, then failing the Paternost.
+                # TODO: This assumes that shortcut isn't randomized.
+                Filtered(_HAS_GLAIVE & _HAS_THE_PATH, options=[_Trick(LogicTrick.FERRY_BLOOMS)])
+            ))
         ),
-        (
-            Location.SPILLWAYS_REMNANT_ROOM,
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE)
-        ),
+        (Location.SPILLWAYS_REMNANT_ROOM, True_()),
         (
             Location.SPILLWAYS_CLOSET,
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            _HAS_GLAIVE & (
+                _CAN_WALL_JUMP |
+                _CAN_BURST |
+                _CAN_GRAPPLE |
+                Filtered(_HAS_OCEAN & _CAN_DOUBLE_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
+            )
         ),
         (
             Location.MID_TUTORIAL_SECRET,
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
+            ((_CAN_GLAIVE_WARP | _CAN_RUPTURE) & (_CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_BURST))) |
+            (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_GLAIVE_GRAPPLE)) |
+            Filtered(
+                _CAN_RUPTURE & _CAN_WALL_JUMP & _CAN_BURST, options=[_Trick(LogicTrick.MID_TUTORIAL_SECRET_WALL_JUMP)]
+            )
         ),
         (
             Location.MONITORING_AND_OBSERVATION,
-            # Go to M&O, wall jump to the end, use height to get in
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) |
-            (_CAN_WALL_JUMP & _CAN_BURST) |
-            # Use the grapple Points, and since you still can't get in via just the grapple point, extra height
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE) |
-            (_CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Be immune to damage, walk over the spikes, the jump in
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME) |
-            (_CAN_BURST & _CAN_BREAK_TIME)
+            # Via the grapple points.
+            (_CAN_GRAPPLE & _CAN_JUMP_HIGHER) |
+            # Via the passage at the top of the room.
+            (_CAN_WALL_JUMP & _CAN_JUMP_HIGHER_OR_OCEAN) |
+            # Via breaking time for immunity.
+            (
+                _CAN_BREAK_TIME & (
+                    _CAN_JUMP_HIGHER |
+                    # Wall jump the first spikes, use death warp jump for final jump.
+                    Filtered(_HAS_OCEAN & _CAN_WALL_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
+                )
+            )
         ),
         (
             Location.ADVANCED_RESEARCH,
-            # Go up elevator, drop down, get on the other side of the box
-            (_CAN_DOUBLE_JUMP) |
-            (_CAN_WALL_JUMP) |
-            (_CAN_BURST) |
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_HAS_OCEAN)
+            # Take the elevator and get around the block.
+            (
+                (_HAS_THE_PATH | _HAS_ASSEMBLY_ELEVATOR_CODE) &
+                (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_WARP | _CAN_GLAIVE_GRAPPLE | _HAS_OCEAN)
+            ) |
+            # Burst over the elevator, wall jump up the shaft, and burst over the block.
+            (_CAN_BURST & _CAN_WALL_JUMP)
         ),
-        (
-            Location.PROTOTYPE_NODE_CRATES,
-            # Make it to the secret area, beat the secret area
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.OLD_QUARRY_ROAD_BASECAMP,
-            # Glaive and Grapple your way in. Leave your Glaive in the room. Jump across the pit, up the pillar, and
-            # fold back down.
-            (_CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
-        ),
+        (Location.PROTOTYPE_NODE_CRATES, _CAN_GLAIVE_WARP),
+        (Location.OLD_QUARRY_ROAD_BASECAMP, _CAN_JUMP_HIGHER),
         (
             Location.INITIATION_SITE_CLIMB_THORNY_SECRET,
-            (_CAN_GRAPPLE & _CAN_BURST & _HAS_GLAIVE & _CAN_BREAK_TIME) |
-            (_HAS_OCEAN & _CAN_BURST & _CAN_GRAPPLE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME)
+            (_CAN_GLAIVE_GRAPPLE & _CAN_BURST) |
+            Filtered(
+                _CAN_GLAIVE_WARP & _CAN_GRAPPLE,
+                options=[_Trick(LogicTrick.INITIATION_SITE_CLIMB_THORNY_SECRET_WARP)],
+            )
         ),
         (
             Location.WINDMILL_103_UNDERGROUND_SECRET,
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD)
+            # Entering the underground area requires grapple, glaive warp or breaking time, and another movement
+            # ability to get underneath the overhang.
+            _CAN_GRAPPLE & (_CAN_GLAIVE_WARP | (_HAS_OCEAN & _CAN_BREAK_TIME)) & (_CAN_DOUBLE_JUMP | _CAN_BURST) &
+            _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE)
         ),
         (
             Location.BELOW_INITIATION_SITE,
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
+            (_CAN_GRAPPLE & _CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
+            Filtered(
+                _CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP,
+                options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
+            )
         ),
 
         # Vestige of an Orator locations
         (
             Location.BELOW_WEST_COMMS,
-            # Folding And breaking through
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Ocean can also be used to break through
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            # With the ocean, you only need grapple
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # But any other normal non-glaiveless path works
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE)
+            # Rupture and jump up from below.
+            (_CAN_RUPTURE & _CAN_GRAPPLE) |
+            # Break time and burst in from above.
+            # TODO: This assumes the pumphouse shortcut isn't shuffled.
+            ((_HAS_OCEAN | _CAN_GLAIVE_WARP) & _CAN_BREAK_TIME & _CAN_BURST)
         ),
         (
             Location.EAST_LAKE_FLOODABLE_CAVE,
-            # Ocean and breaking in
-            (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            # Ocean and getting in
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Folding and getting in
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # And just normal ways in
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Just rush to the basement
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            (_HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)) |
+            # Use a bloom to burst in.
+            (_CAN_BREAK_TIME & _CAN_BURST & _HAS_OCEAN) |
+            Filtered(
+                _CAN_BREAK_TIME & _CAN_BURST & _CAN_DOUBLE_JUMP & _HAS_THE_PATH,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
         ),
-        (
-            Location.WAY_ABOVE_CATHEDRAL_ENTRANCE,
-            # Cathedral top, go over the top, Throw below the vestige, hit the brambles. Fold, throw higher than last
-            # time
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Cathedral top, go over top with broken time
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Glaiveless
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
-        ),
+        (Location.WAY_ABOVE_CATHEDRAL_ENTRANCE, True_()),
         (
             Location.CATHEDRAL_DEPTHS_GRAVE,
-            # Glaiveless pathing
-            (_CAN_BURST & _CAN_BREAK_TIME) |
-            # Go up and over the balcony, jump to the bottom of the pit, open the statue, grab a bloom, grab the thing
-            (_CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Do the Chapel Escape, go to the courtyard, DIE. Go to your corpse with the glaive, go to the top floor,
-            # go back to the corpse, jump to the bottom, proceed as normal
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
-        ),
-        (
-            Location.CATHEDRAL_DEPTHS_LOCKED_ROOM,
-            # With folding, you can use either ability, keep moving. In second room, throw across, and fold to it. If
-            # burst, just burst out and proceed
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            # If Double jumping, use either grapple or wall jump, get to the top, break the thing to the left, hurl
-            # right, fold and proceed
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Alt to use grapple, you'd need break time for the first room to get past the jump from below
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # If starting with the Glaive, you'll need either two abilities
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            # Or Break Time
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # And you need wall Jump if you have double jump
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE)
-        ),
-        (
-            Location.LOWER_RIGHT_PRISON_CELL,
-            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst
-            # right. You can then burst under that big gear, and then fall down, and burst into the cell itself
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can
-            # burst, and jump to get up to the top
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE) |
-            # Just bring a bloom to the room.
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Glaiveless pathing
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
-        ),
-        (
-            Location.OUTSIDE_RED_ROOM,
-            # Get in the expected way
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
-            # Get in through the floor
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            # Ferry the bloom from spawn
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE)
-        ),
-        (
-            Location.LOWER_SPILLWAYS_SECRET,
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
-        ),
-        (
-            Location.LOCKER_6,
-            # Require Twin Sight unless the trick is enabled.
-            (True_(options=[_Trick(options.LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT)]) | _CAN_LIGHT_GLAIVE) & (
-                # The basic method
-                (_HAS_GLAIVE & _HAS_FOLD) |
-                # As you need to get up twice, you'd need ocean to get a second bloom
-                (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE)
+            _CAN_BREAK_TIME & (
+                _CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP) |
+                Filtered(_HAS_OCEAN & _CAN_DOUBLE_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
             )
         ),
         (
-            Location.ASSEMBLY_PIT_RIGHT,
-            # This is the only method
-            (_HAS_GLAIVE & _HAS_RUPTURE)
+            Location.CATHEDRAL_DEPTHS_LOCKED_ROOM,
+            # The dark room:
+            (
+                # Burst to the Enth, then around the top of the room.
+                _CAN_BURST |
+                # Glaive grapple up.
+                (_CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP)) |
+                # Break time and jump up.
+                (_CAN_BREAK_TIME & (_CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))) |
+                # Use a trick glaive warp.
+                Filtered(_CAN_GLAIVE_WARP, options=[_Trick(LogicTrick.CATHEDRAL_DEPTHS_DARK_ROOM_GLAIVE_WARP)])
+            ) &
+            # The 2nd room:
+            (
+                # Burst up to the ledge, drop down and burst between the saw blades, then take the upper route.
+                _CAN_BURST |
+                # Glaive grapple up and drop a sarcophagus. Take the top route. It's a little tricky to bring the key
+                # along, but it's possible.
+                _CAN_GLAIVE_GRAPPLE |
+                # Break time to get through the saw blade, then take the upper route and roll through the saw blade.
+                (_CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) |
+                # Glaive warp and double jump onto the sarcophagi. Drop one, then glaive warp to the upper route.fg
+                # Glaive warp up, bringing the key along if needed. Roll past the saw blade.
+                (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP)
+            ) &
+            # The puzzle room.
+            (
+                # Break the barriers with the glaive and unlock the door with the key.
+                _HAS_GLAIVE |
+                # Burst diagonally through the puzzle. Use the wall jump to backtrack after the final switch.
+                (_CAN_BURST & _CAN_WALL_JUMP) |
+                # Burst into the room. While you can't use the same bloom for all 3 rooms, this option requires burst,
+                # which is sufficient to complete the first two rooms.
+                Filtered(
+                    _CAN_BURST & _CAN_BREAK_TIME & (
+                        _HAS_OCEAN |
+                        Filtered(_CAN_DOUBLE_JUMP & _HAS_THE_PATH, options=[_Trick(LogicTrick.FERRY_BLOOMS)])
+                    ),
+                    options=[_Trick(LogicTrick.BURST_INTO_CATHEDRAL_DEPTHS_LOCKED_ROOM)],
+                )
+            )
         ),
+        (Location.LOWER_RIGHT_PRISON_CELL, _CAN_JUMP_HIGHER_OR_OCEAN | _CAN_GLAIVE_WARP),
+        (
+            Location.OUTSIDE_RED_ROOM,
+            (_CAN_GLAIVE_WARP & _CAN_LIGHT_GLAIVE) |
+            # With a bloom from the start.
+            ((_CAN_GLAIVE_WARP | _HAS_OCEAN) & _CAN_BREAK_TIME & _CAN_BURST) |
+            # Bringing a bloom from the start to the Cathedral and then west to the Spillways elevator.
+            Filtered(
+                _CAN_BREAK_TIME & _CAN_BURST & _HAS_THE_PATH & _CAN_DOUBLE_JUMP & _CAN_RUPTURE,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (Location.LOWER_SPILLWAYS_SECRET, _CAN_RUPTURE & (_CAN_DOUBLE_JUMP | _CAN_BURST)),
+        (
+            Location.LOCKER_6,
+            # Require Twin Sight unless the trick is enabled.
+            _TrickOr(LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT, _CAN_LIGHT_GLAIVE) & (
+                _CAN_GLAIVE_WARP |
+                # Breaking time and bursting with blooms from the start and Ocean.
+                (_CAN_BREAK_TIME & _CAN_BURST & _HAS_OCEAN)
+            )
+        ),
+        (Location.ASSEMBLY_PIT_RIGHT, _CAN_RUPTURE),
         (
             Location.WINDMILL_103_THORNY_SECRET,
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD)
+            _CAN_GRAPPLE & _CAN_GLAIVE_WARP & _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE)
         ),
-        (
-            Location.INITIATION_SITE_CLIMB_MIDPOINT,
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
-        ),
+        (Location.INITIATION_SITE_CLIMB_MIDPOINT, _CAN_GLAIVE_GRAPPLE & _CAN_BURST),
 
         # Dewdrop of Enessa locations
         (
             Location.TOWN_HERMIT,
-            # Pure skill
-            (_HAS_GLAIVE & _HAS_FOLD) |
-            # Setup the Death Warp for next round
-            (_HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD) |
-            # Setup the Death Warp for next round, starting at cathedral top
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Setup the Death Warp for next round, starting at cathedral top
-            (_CAN_WALL_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Setup the Death Warp for next round
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Glaiveless ocean setup
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME)
+            (_CAN_GLAIVE_WARP & _TrickOr(LogicTrick.HERMIT_GLAIVE_WARP, _CAN_DOUBLE_JUMP | _CAN_BURST)) |
+            (_HAS_OCEAN & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
+            Filtered(_HAS_OCEAN & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE), options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
         ),
         (
             Location.VOS,
-            # Starting from Upper Cathedral. Just do all the tasks, go to pump, do that, then come back.
-            (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Do Pump, return, do Vos's tasks
-            (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
-            (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD)
+            Has(EventItem.PUMPHOUSE_FIXED) & _CAN_RUPTURE &
+            AtLeast(2, _CAN_DOUBLE_JUMP, _CAN_BURST, _CAN_GLAIVE_GRAPPLE, _CAN_GLAIVE_WARP)
         ),
         (
             Location.NOVA_AT_Z,
-            # Minimum requirements, just remember to do the quiz first
-            (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
+            _CAN_BURST & _CAN_BREAK_TIME & _CAN_GLAIVE_WARP & _TrickOr(
+                LogicTrick.NOVAS_QUIZ,
+                # If not using the quiz, Nova needs to be found in all locations. This is likely possible with just the
+                # already-required abilities, but it's not easy -- especially if shortcuts are randomized. We add an
+                # ability to make it a bit more beginner friendly, especially since experienced players are likely to
+                # enable the trick.
+                _HAS_THE_PATH | CanReachRegion(Region.RESERVOIR)
+            )
         ),
-        (
-            Location.TETSA,
-            # Via the standard climb.
-            (_CAN_GRAPPLE & _CAN_BURST & _CAN_GLAIVE_WARP & _CAN_BREAK_TIME) |
-            # Via the Ocean
-            (_HAS_GLAIVE & _HAS_OCEAN)
-        ),
+        (Location.TETSA, _CAN_GLAIVE_WARP | (_HAS_GLAIVE & _HAS_OCEAN)),
 
         # Event Locations
         (
-            EventLocation.ANCHOR_NODE_JURAT,  # TODO: Review this logic.
-            _CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME
+            EventLocation.ANCHOR_NODE_JURAT,
+            _HAS_OCEAN & _CAN_BREAK_TIME & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GRAPPLE)
         ),
+        (EventLocation.ANCHOR_NODE_MERCY, _CAN_BREAK_TIME & _HAS_OCEAN),
+        (EventLocation.ANCHOR_NODE_VERA, _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_JUMP_HIGHER & _CAN_LIGHT_GLAIVE),
+        (EventLocation.MONITORING_AND_OBSERVATION_CONSOLE, True_()),
         (
-            EventLocation.ANCHOR_NODE_MERCY,  # TODO: Review this logic.
-            _CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE
-        ),
-        (
-            EventLocation.ANCHOR_NODE_VERA,  # TODO: Review this logic.
-            _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
-        ),
-        (
-            EventLocation.PUMPHOUSE,  # TODO: Review this logic.
+            EventLocation.PUMPHOUSE,
             # TODO: Consider lore access as an alternative to Twin Sight.
             _CAN_LIGHT_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST | _HAS_GLAIVE)
+        ),
+        (
+            EventLocation.WEST_COMMS_RECORDING,  # At the bottom of West Comms tower.
+            (_CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP) |
+            (_CAN_BREAK_TIME & _CAN_BURST)
         ),
         (
             EventLocation.RELIC_DOOR,
@@ -1071,9 +1019,9 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 EventItem.ANCHOR_NODE_MERCY_BRIDGED,
                 EventItem.ANCHOR_NODE_VERA_BRIDGED,
             ) & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
-            And(
-                _HAS_RUPTURE,  # Needed for Vos
-                _HAS_OCEAN,  # For reaching Tetsa and the Hermit quickly.
+            Filtered(
+                # Completing Vos's quests require Rupture, and Ocean allows reaching Tetsa and the Hermit quickly.
+                _HAS_RUPTURE & _HAS_OCEAN,
                 options=[OptionFilter(options.Goal, options.Goal.option_better_with_friends)],
                 filtered_resolution=True,
             )

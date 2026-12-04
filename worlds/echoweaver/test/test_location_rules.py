@@ -1,4 +1,5 @@
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+import contextlib
 import itertools
 from typing import override
 
@@ -35,6 +36,19 @@ class LocationRulesTest(EchoWeaverTestBase):
                 state.collect(item)
             for item in items:
                 state.remove(item)
+
+    @contextlib.contextmanager
+    def with_tricks(self, *tricks: str) -> Generator[None]:
+        added = set()
+        try:
+            for trick in tricks:
+                if trick not in self.world.options.logic_tricks.value:
+                    self.world.options.logic_tricks.value.add(trick)
+                    added.add(trick)
+            yield
+        finally:
+            for trick in added:
+                self.world.options.logic_tricks.value.remove(trick)
 
     def test_drained_reservoir(self) -> None:
         self.assertAccessDependency(

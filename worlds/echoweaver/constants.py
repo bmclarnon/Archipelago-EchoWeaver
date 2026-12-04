@@ -130,15 +130,19 @@ class EventLocation(enum.StrEnum):
     ANCHOR_NODE_JURAT = "Anchor Node Jurat"
     ANCHOR_NODE_MERCY = "Anchor Node Mercy"
     ANCHOR_NODE_VERA = "Anchor Node Vera"
+    MONITORING_AND_OBSERVATION_CONSOLE = "Monitoring & Observation Console"
     PUMPHOUSE = "Pumphouse"
     RELIC_DOOR = "Relic Door"
+    WEST_COMMS_RECORDING = "West Comms Recording"
 
 
 class EventItem(enum.StrEnum):
     ANCHOR_NODE_JURAT_BRIDGED = "Anchor Node Jurat Bridged"
     ANCHOR_NODE_MERCY_BRIDGED = "Anchor Node Mercy Bridged"
     ANCHOR_NODE_VERA_BRIDGED = "Anchor Node Vera Bridged"
+    ASSEMBLY_ELEVATOR_CODE = "Assembly Elevator Code"
     PUMPHOUSE_FIXED = "Pumphouse Fixed"
+    SPILLWAYS_ELEVATOR_CODE = "Spillways Elevator Code"
     VICTORY = "Victory"
 
 
@@ -160,11 +164,13 @@ class Region(enum.StrEnum):
     CATHEDRAL_ENTRANCE_2 = enum.auto()
     CATHEDRAL_ENTRANCE_3 = enum.auto()
     CATHEDRAL_MAIN = enum.auto()
+    CATHEDRAL_MAIN_SECRET = enum.auto()
     CATHEDRAL_UPPER = enum.auto()
     CATHEDRAL_UPPER_BACK = enum.auto()
     FORGOTTEN_ANNEX = enum.auto()
     LAKE_CENTRAL = enum.auto()
     LAKE_EAST = enum.auto()
+    LAKE_EAST_TUNNEL = enum.auto()
     LAKE_WEST = enum.auto()
     LOWER_CHAPEL = enum.auto()
     OCEAN = enum.auto()
@@ -176,7 +182,8 @@ class Region(enum.StrEnum):
     PRISON_CELL_1 = enum.auto()
     PRISON_CELL_3 = enum.auto()
     PRISON_CELL_4 = enum.auto()
-    PROTOTYPE_NODE = enum.auto()
+    PROTOTYPE_NODE_LOWER = enum.auto()
+    PROTOTYPE_NODE_UPPER = enum.auto()
     REFUGE = enum.auto()
     RESERVOIR = enum.auto()
     SKY = enum.auto()
@@ -195,5 +202,4 @@ class Region(enum.StrEnum):
     WASH_PLATEAU = enum.auto()
     WASH_WEST = enum.auto()
     WINDMILL_103 = enum.auto()
-    WINDMILL_103_ACCESS = enum.auto()
     VIVARY = enum.auto()

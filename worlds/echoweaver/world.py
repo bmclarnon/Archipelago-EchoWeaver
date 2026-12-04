@@ -33,8 +33,9 @@ class EchoWeaverWorld(World):
     origin_region_name = constants.Region.ASSEMBLY
 
     def generate_early(self) -> None:
-        # Logic does not yet support The Path.
-        self.multiworld.push_precollected(self.create_item(constants.Item.THE_PATH))
+        if "all" in self.options.logic_tricks:
+            for trick in echoweaver_options.LogicTrick:
+                self.options.logic_tricks.value.add(trick)
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
