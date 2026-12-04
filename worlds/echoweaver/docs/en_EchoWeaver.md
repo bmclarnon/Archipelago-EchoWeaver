@@ -2,25 +2,30 @@
 
 ## What is this game?
 
-Echo Weaver time-looping metroidvania where each loop teachers new movement abilities,
-reveals shortcuts, or provides new insight into the nature of the time loop.
+Echo Weaver time-looping metroidvania where each loop teachers new movement
+abilities, reveals shortcuts, or provides new insight into the nature of the
+time loop.
 
 ## What does randomization do to this game?
 
-Randomization shuffles collectables (Remnants of a Weaver, Vestiges of an Orator, Dewdrops of Enessa, and Calcified Enth) and abilities (double jump, wall jump, the glaive, etc.).
+Randomization shuffles collectables (Remnants of a Weaver, Vestiges of an
+Orator, Dewdrops of Enessa, and Calcified Enth) and abilities (double jump,
+wall jump, the glaive, etc.).
 
-- Items can be found at collectable locations. No items are located within rifts.
-- Abilities are unlocked via collectables, not player knowledge. For example, the glaive
-  cannot be recalled until the corresponding ability has been found.
+- Items can be found at collectable locations. No items are located within
+  rifts.
+- Abilities are unlocked via collectables, not player knowledge. For example,
+  the glaive cannot be recalled until the corresponding ability has been found.
 
 ## What is the goal of Echo Weaver when randomized?
 
 By default, the goal is to reach the Relic Door and break the cycle.
 
-Optionally, the goal can be set to additionally complete all NPC quests in the final cycle,
-satisfying the requirments for the "Better with Friends" achievement.
+Optionally, the goal can be set to additionally complete all NPC quests in the
+final cycle, satisfying the requirments for the "Better with Friends"
+achievement.
 
 ## Where is the options page?
 
-The [player options page for this game](../player-options) contains all the options you need
-to configure and export a config file.
+The [player options page for this game](../player-options) contains all the
+options you need to configure and export a config file.

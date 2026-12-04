@@ -11,9 +11,10 @@ from worlds.AutoWorld import World
 from . import constants, items, locations, regions, puzzles, rules, web_world
 from . import options as echoweaver_options
 
+
 class EchoWeaverWorld(World):
     """
-    TODO
+    World implementation for Echo Weaver.
     """
 
     game = "Echo Weaver"
@@ -58,7 +59,10 @@ class EchoWeaverWorld(World):
             data = json.dumps({
                 "Seed": self.multiworld.seed_name,
                 "SlotData": self.fill_slot_data(),
-                "Locations": {l.address: l.item.code for l in self.multiworld.get_filled_locations(self.player) if l.address is not None},
+                "Locations": {
+                    loc.address: loc.item.code for loc in self.multiworld.get_filled_locations(self.player)
+                    if loc.address is not None and isinstance(loc.item, items.EchoWeaverItem)
+                },
                 "StarterItems": [i.code for i in self.multiworld.precollected_items[self.player]],
             })
             filename = self.multiworld.get_out_file_name_base(self.player) + "_plando.json"

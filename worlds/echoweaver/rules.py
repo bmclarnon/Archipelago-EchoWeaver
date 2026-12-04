@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rule_builder.options import OptionFilter
-from rule_builder.rules import And, Has, HasAll, True_
+from rule_builder.rules import And, Has, HasAll, Rule, True_
 
 from .constants import EventItem, EventLocation, Item, Location
 from . import options
@@ -23,7 +23,7 @@ _HAS_TWIN_SIGHT = Has(Item.REVELATION_OF_TWIN_SIGHT)
 
 _CAN_GLAIVE_GRAPPLE = HasAll(Item.GLAIVE, Item.GRAPPLE)
 _CAN_GLAIVE_WARP = HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING)
-#_CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE)
+# _CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE)
 _CAN_BREAK_TIME = Has(Item.REVELATION_OF_UNBINDING)
 
 _CAN_BURST = Has(Item.REVELATION_OF_AMPLIFICATION)
@@ -46,10 +46,12 @@ def set_all_rules(world: EchoWeaverWorld) -> None:
 def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
     # All location rules are currently relative to the origin. Eventually
     # we'll migrate most of the logic to entrance rules to reduce duplication.
-    for src, dst, rule in []:
-        world.get_entrance(f"{src} to {dst}").set_rule(rule)
+    rules: list[tuple[str, str, Rule]] = []
+    for src, dst, rule in rules:
+        world.set_rule(world.get_entrance(f"{src} to {dst}"), rule)
 
-    # NOTE: When adding location rules, it's possible -- but very difficult -- to escape the upper or back of Cathedral without The Path.
+    # NOTE: When adding location rules, it's possible -- but very difficult -- to escape the upper or back of Cathedral
+    # without The Path.
     # Should be a trick to only need: Double Jump, Rupture, Glaive, and Grapple.
     # Adding Folding should put it back in logic.
 
@@ -108,19 +110,25 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.NOVA_AT_LAKE,
-            # Glaive up to town, Banish Nova, Drop down the hole, open the dark room, throw the glaive back to refuge, Go to top of cathedral, , walk down to courtyard, Banish Nova, warp back to refuge, banish nova again, warp to pipe, walk off the pier
+            # Glaive up to town, Banish Nova, Drop down the hole, open the dark room, throw the glaive back to refuge,
+            # Go to top of cathedral, , walk down to courtyard, Banish Nova, warp back to refuge, banish nova again,
+            # warp to pipe, walk off the pier
             (_HAS_GLAIVE & _HAS_FOLD) |
             # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake, find her
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake, find her
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Glaiveless to Courtyard, Wait for nova to come, banish her, path to town, banish her, path to lake, find her.
+            # Glaiveless to Courtyard, Wait for nova to come, banish her, path to town, banish her, path to lake, find
+            # her.
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find her
+            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
+            # her
             (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find her
+            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
+            # her
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find her
+            # Top of Cathedral, Wait for nova to come, banish her, path to town, banish her, go to lake via Ocean, find
+            # her
             (_CAN_WALL_JUMP & _CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE)
         ),
         (
@@ -362,14 +370,17 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.PRISON_BLOCK_PLINTH,
-            # Glaive gets you to the top of the cathedral. With Folding, you just go to the right. With Recall, you take the paternost down. Solving the jumping puzzle can be done with any basic movement, double jump requires wall jump to clear the jump above the key. Prison itself is solvable with any basic movement.
+            # Glaive gets you to the top of the cathedral. With Folding, you just go to the right. With Recall, you
+            # take the paternost down. Solving the jumping puzzle can be done with any basic movement, double jump
+            # requires wall jump to clear the jump above the key. Prison itself is solvable with any basic movement.
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE) |
             (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _HAS_GLAIVE) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_GRAPPLE & _HAS_GLAIVE) |
             (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
-            # Glaiveless, Pathing to elevator, clear the gap, go down grab a bloom, go to the top, cross the long line, go down, burst your way through
+            # Glaiveless, Pathing to elevator, clear the gap, go down grab a bloom, go to the top, cross the long
+            # line, go down, burst your way through
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME)
         ),
         (
@@ -482,7 +493,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.BACK_OF_SPILLWAYS_ACCESS_TUNNEL,
-            # Glaive open the left, you have to rupture the left wall. Then just make it over a small bump with your own flavour
+            # Glaive open the left, you have to rupture the left wall. Then just make it over a small bump with your
+            # own flavour
             (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
@@ -505,12 +517,14 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_GRAPPLE & _HAS_GLAIVE) |
             # Wall Jump lets you get to the room with the switch, Ocean lets you corpse warp and get height
             (_CAN_WALL_JUMP & _HAS_OCEAN) |
-            # Folding lets you go to Refuge, fall down, use the platform, roll in, hurl your glaive into the platform, roll back to the prior room, fall down, then warp with height
+            # Folding lets you go to Refuge, fall down, use the platform, roll in, hurl your glaive into the platform,
+            # roll back to the prior room, fall down, then warp with height
             (_HAS_GLAIVE & _HAS_FOLD)
         ),
         (
             Location.ASSEMBLY_PLINTH,
-            # Folding or Rupture needed to trigger removing the red wall. Wall Jump needed to get up column, Burst/Double Jump needed to make the last jump at the end
+            # Folding or Rupture needed to trigger removing the red wall. Wall Jump needed to get up column,
+            # Burst/Double Jump needed to make the last jump at the end
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
@@ -523,7 +537,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.ASSEMBLY_GATE_CONTROL_PLINTH,
             # Burst from first room, use elevator, Break through gate.
             (_CAN_BURST & _CAN_BREAK_TIME) |
-            # Break Time or Sync needed to beat the gate. Double Jump or Grapple needed to get height. Burst can be used if using Sync
+            # Break Time or Sync needed to beat the gate. Double Jump or Grapple needed to get height. Burst can be
+            # used if using Sync
             (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
@@ -535,7 +550,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Recall needed if using the normal path. Double Jump+Wall Jump or Burst needed to make it up in the maze
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE) |
             (_CAN_BURST & _HAS_GLAIVE) |
-            # Go to initial sync, drop glaive to second sync, warp right, open, throw right, warp right, roll left, throw left, warp to glaive, drop glaive, roll right, warp to glaive, do the plinth as normal
+            # Go to initial sync, drop glaive to second sync, warp right, open, throw right, warp right, roll left,
+            # throw left, warp to glaive, drop glaive, roll right, warp to glaive, do the plinth as normal
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD)
         ),
@@ -569,17 +585,21 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.WINDMILL_101_CLIMB,
-            # Ocean up, grab the bloom, Go up a bit, throw the glaive to the left, grab the bloom, warp to the glaive, break midair
+            # Ocean up, grab the bloom, Go up a bit, throw the glaive to the left, grab the bloom, warp to the glaive,
+            # break midair
             (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
-            # Ocean up, Sync, churn, grab a bloom, warp to sync, Go up a bit, throw the glaive to the left, grab the bloom, warp to the glaive, break midair
+            # Ocean up, Sync, churn, grab a bloom, warp to sync, Go up a bit, throw the glaive to the left, grab the
+            # bloom, warp to the glaive, break midair
             (_CAN_BURST & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             # Ocean up, you can jump the trees, till the grapple, Chain grapple, glaive grapple to the left
             (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE) |
-            # Ocean up, grabbing a bloom on the way. Jump the trees till you can grapple. Grapple onto the jellyfish, break, walk
+            # Ocean up, grabbing a bloom on the way. Jump the trees till you can grapple. Grapple onto the jellyfish,
+            # break, walk
             (_CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME) |
-            # Ferry Bloom from top of cathedral, bloom into lower quarry. Parkour up to the corpse, bloom to the main area, you have enough time to burst up a bit and make it to the Enth
+            # Ferry Bloom from top of cathedral, bloom into lower quarry. Parkour up to the corpse, bloom to the main
+            # area, you have enough time to burst up a bit and make it to the Enth
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE) |
             (_CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
@@ -634,7 +654,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
         ),
-    
+
         # Remnant of a Weaver locations
         (
             Location.RESERVOIR_ENTRANCE,
@@ -643,7 +663,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # But you need wall jump if you don't have glaive
             (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Ladder up the wall, ladder up towards the right bug, facetank and just jump over his next charge, then either grapple or burst up, or fold up and cancel with double jump
+            # Ladder up the wall, ladder up towards the right bug, facetank and just jump over his next charge, then
+            # either grapple or burst up, or fold up and cancel with double jump
             (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD)
@@ -715,13 +736,17 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.CENTRAL_CATHEDRAL_SECRET,
-            # Here's a fun one. Warp to the top of the cathedral. Go down, drop the boxes, go towards Z's room, book warp and return
+            # Here's a fun one. Warp to the top of the cathedral. Go down, drop the boxes, go towards Z's room, book
+            # warp and return
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # That will force the map to reset, but the Cathedral box despawns the top box, so you now have access. Just jump back, rupture it open, Profit
+            # That will force the map to reset, but the Cathedral box despawns the top box, so you now have access.]
+            # Just jump back, rupture it open, Profit
             (_CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # If flinging is considered “glitch”, the path is open the door to the right, go back to the paternost, do the jump puzzle up there, book and back
+            # If flinging is considered “glitch”, the path is open the door to the right, go back to the paternost, do
+            # the jump puzzle up there, book and back
             (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
-            # Can be done via the prison trap. If you come while he is in the prison, you can pre-set the glaive, and not require recall
+            # Can be done via the prison trap. If you come while he is in the prison, you can pre-set the glaive, and
+            # not require recall
             (_CAN_DOUBLE_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD)
@@ -733,9 +758,11 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.UPPER_RIGHT_PRISON_CELL,
-            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst right. You can then burst under that big gear, and then fall down, and burst into the cell itself
+            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst
+            # right. You can then burst under that big gear, and then fall down, and burst into the cell itself
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can burst, and jump to get up to the top
+            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can
+            # burst, and jump to get up to the top
             (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE) |
             # Just bring a bloom to the room.
             (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
@@ -806,7 +833,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.OLD_QUARRY_ROAD_BASECAMP,
-            # Glaive and Grapple your way in. Leave your Glaive in the room. Jump across the pit, up the pillar, and fold back down.
+            # Glaive and Grapple your way in. Leave your Glaive in the room. Jump across the pit, up the pillar, and
+            # fold back down.
             (_CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
@@ -836,7 +864,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
         ),
-    
+
         # Vestige of an Orator locations
         (
             Location.BELOW_WEST_COMMS,
@@ -873,7 +901,8 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.WAY_ABOVE_CATHEDRAL_ENTRANCE,
-            # Cathedral top, go over the top, Throw below the vestige, hit the brambles. Fold, throw higher than last time
+            # Cathedral top, go over the top, Throw below the vestige, hit the brambles. Fold, throw higher than last
+            # time
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             # Cathedral top, go over top with broken time
@@ -889,14 +918,17 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Go up and over the balcony, jump to the bottom of the pit, open the statue, grab a bloom, grab the thing
             (_CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_BREAK_TIME & _HAS_GLAIVE) |
-            # Do the Chapel Escape, go to the courtyard, DIE. Go to your corpse with the glaive, go to the top floor, go back to the corpse, jump to the bottom, proceed as normal
+            # Do the Chapel Escape, go to the courtyard, DIE. Go to your corpse with the glaive, go to the top floor,
+            # go back to the corpse, jump to the bottom, proceed as normal
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD)
         ),
         (
             Location.CATHEDRAL_DEPTHS_LOCKED_ROOM,
-            # With folding, you can use either ability, keep moving. In second room, throw across, and fold to it. If burst, just burst out and proceed
+            # With folding, you can use either ability, keep moving. In second room, throw across, and fold to it. If
+            # burst, just burst out and proceed
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD) |
-            # If Double jumping, use either grapple or wall jump, get to the top, break the thing to the left, hurl right, fold and proceed
+            # If Double jumping, use either grapple or wall jump, get to the top, break the thing to the left, hurl
+            # right, fold and proceed
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             # Alt to use grapple, you'd need break time for the first room to get past the jump from below
@@ -913,9 +945,11 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.LOWER_RIGHT_PRISON_CELL,
-            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst right. You can then burst under that big gear, and then fall down, and burst into the cell itself
+            # ((potential difficult pathing)) Go to the prison. Throw into the cell and fold. Throw up, fold and burst
+            # right. You can then burst under that big gear, and then fall down, and burst into the cell itself
             (_CAN_BURST & _HAS_GLAIVE & _HAS_FOLD) |
-            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can burst, and jump to get up to the top
+            # ((Potential difficult pathing)) Go to the prison. Go before the cell, you can burst through that. You can
+            # burst, and jump to get up to the top
             (_CAN_WALL_JUMP & _CAN_BURST & _HAS_GLAIVE) |
             # Just bring a bloom to the room.
             (_CAN_DOUBLE_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_FOLD) |
@@ -970,7 +1004,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE) |
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE)
         ),
-    
+
         # Dewdrop of Enessa locations
         (
             Location.TOWN_HERMIT,

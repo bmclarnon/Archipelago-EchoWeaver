@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
 _ITEM_NAME_TO_ID = {
-    # Glaive abilities, optionally progressive in this order.
+    # Glaive abilities.
     Item.GLAIVE: 10,
     Item.RUPTURE: 11,
 
@@ -37,7 +37,7 @@ _ITEM_NAME_TO_ID = {
     Item.DEWDROP: 42,
     Item.CALCIFIED_ENTH: 43,
 }
-ITEM_NAME_TO_ID = {k.value: v for k, v in _ITEM_NAME_TO_ID.items()}
+ITEM_NAME_TO_ID: dict[str, int] = {k.value: v for k, v in _ITEM_NAME_TO_ID.items()}
 
 _ITEM_NAME_GROUPS = {
     "Glaive Abilities": {
@@ -58,9 +58,9 @@ _ITEM_NAME_GROUPS = {
         Item.GRAPPLE,
     },
 }
-ITEM_NAME_GROUPS = {k: {i.value for i in v} for k, v in _ITEM_NAME_GROUPS.items()}
+ITEM_NAME_GROUPS: dict[str, set[str]] = {k: {i.value for i in v} for k, v in _ITEM_NAME_GROUPS.items()}
 
-_DEFAULT_ITEM_CLASSIFICATIONS = {
+_DEFAULT_ITEM_CLASSIFICATIONS: dict[str, ItemClassification] = {
     Item.GLAIVE: ItemClassification.progression,
     Item.RUPTURE: ItemClassification.progression,
     Item.REVELATION_OF_FOLDING: ItemClassification.progression,
@@ -110,16 +110,10 @@ def create_all_items(world: EchoWeaverWorld) -> None:
         world.create_item(Item.WALL_JUMP),
         world.create_item(Item.GRAPPLE),
         world.create_item(Item.THE_PATH),
-    ] + [
-        world.create_item(Item.REMNANT)
-        for _ in range(20)
-    ] + [
-        world.create_item(Item.VESTIGE)
-        for _ in range(12)
-    ] + [
-        world.create_item(Item.DEWDROP)
-        for _ in range(4)
     ]
+    itempool += [world.create_item(Item.REMNANT) for _ in range(20)]
+    itempool += [world.create_item(Item.VESTIGE) for _ in range(12)]
+    itempool += [world.create_item(Item.DEWDROP) for _ in range(4)]
 
     if world.options.glide:
         itempool.append(world.create_item(Item.GLIDE))

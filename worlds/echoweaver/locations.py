@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from .world import EchoWeaverWorld
 
 _LOCATION_NAME_TO_ID = {
-	# Calcified Enth locations
+    # Calcified Enth locations
     Location.DRAINED_RESERVOIR: 0x100,
     Location.WEST_LAKE_CAVE: 0x101,
     Location.WEST_COMMS_PLINTH: 0x102,
@@ -248,7 +248,7 @@ _LOCATION_NAME_GROUPS = {
         Location.VOS,
     },
 }
-LOCATION_NAME_GROUPS = {k: {l.value for l in v} for k, v in _LOCATION_NAME_GROUPS.items()}
+LOCATION_NAME_GROUPS = {k: {loc.value for loc in v} for k, v in _LOCATION_NAME_GROUPS.items()}
 
 
 class EchoWeaverLocation(APLocation):
@@ -437,7 +437,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.WINDMILL_103_UNDERGROUND_SECRET,
         ],
     }.items():
-        world.get_region(region).add_locations({l: LOCATION_NAME_TO_ID[l] for l in locations})
+        world.get_region(region).add_locations({loc: LOCATION_NAME_TO_ID[loc] for loc in locations})
 
 
 def _create_events(world: EchoWeaverWorld) -> None:
