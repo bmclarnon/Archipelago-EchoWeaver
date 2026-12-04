@@ -265,7 +265,7 @@ def create_all_locations(world: EchoWeaverWorld) -> None:
 def _create_regular_locations(world: EchoWeaverWorld) -> None:
     """Adds all regular Echo Weaver locations to the multiworld."""
     for region, locations in {
-        Region.ACCESS_ELEVATOR: [
+        Region.ACCESS_ELEVATOR.oceanless(): [
             Location.ACCESS_ELEVATOR_PLINTH,
         ],
         Region.ACCESS_ELEVATOR_SHAFT_BOTTOM: [
@@ -277,13 +277,12 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.ASSEMBLY: [
             Location.ASSEMBLY_PIT_LEFT,
             Location.ASSEMBLY_PIT_RIGHT,
-            Location.ASSEMBLY_PLINTH,
             Location.END_OF_TUTORIAL_SECRET,
             Location.MID_TUTORIAL_SECRET,
             Location.MONITORING_AND_OBSERVATION,
         ],
-        Region.CATHEDRAL_COURTYARD: [
-            Location.ABOVE_CATHEDRAL_GATE,
+        Region.ASSEMBLY.oceanless(): [
+            Location.ASSEMBLY_PLINTH,
         ],
         Region.CATHEDRAL_DEPTHS_ANCHOR_NODE: [
             Location.NEAR_ANCHOR_NODE_MERCY,
@@ -294,11 +293,14 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.CATHEDRAL_DEPTHS_LOOP: [
             Location.CATHEDRAL_DEPTHS_DARK_ROOM,
             Location.CATHEDRAL_DEPTHS_LOCKED_ROOM,
-            Location.CATHEDRAL_DEPTHS_PLINTH,
             Location.CATHEDRAL_DEPTHS_SARCOPHAGI,
+        ],
+        Region.CATHEDRAL_DEPTHS_LOOP.oceanless(): [
+            Location.CATHEDRAL_DEPTHS_PLINTH,
         ],
         Region.CATHEDRAL_ENTRANCE_1: [
             Location.ABOVE_CATHEDRAL_ENTRANCE,
+            Location.ABOVE_CATHEDRAL_GATE,
         ],
         Region.CATHEDRAL_ENTRANCE_2: [
             Location.WAY_ABOVE_CATHEDRAL_ENTRANCE,
@@ -306,54 +308,68 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.CATHEDRAL_ENTRANCE_3: [
             Location.CATHEDRAL_BALCONY,
         ],
-        Region.CATHEDRAL_MAIN: [
+        Region.CATHEDRAL_MAIN_SECRET: [
             Location.CENTRAL_CATHEDRAL_SECRET,
         ],
         Region.CATHEDRAL_UPPER: [
-            Location.GREAT_LOOM_CONTROL_PLINTH,
-        ],
-        Region.CATHEDRAL_UPPER_BACK: [
             Location.CATHEDRAL_GEAR_ROOM,
         ],
+        Region.CATHEDRAL_UPPER.oceanless(): [
+            Location.GREAT_LOOM_CONTROL_PLINTH,
+        ],
         Region.FORGOTTEN_ANNEX: [
-            Location.FORGOTTEN_ANNEX_PLINTH,
             Location.FORGOTTEN_ANNEX_SECRET,
             Location.NOVA_AT_Z,
         ],
+        Region.FORGOTTEN_ANNEX.oceanless(): [
+            Location.FORGOTTEN_ANNEX_PLINTH,
+        ],
         Region.LAKE_CENTRAL: [
-            Location.CENTRAL_COMMS_PLINTH,
             Location.EAST_LAKE_DRAINABLE_CAVE,
             Location.EAST_LAKE_FLOODABLE_CAVE,
-            Location.EAST_LAKE_TUNNEL,
             Location.EAST_SHORE_SECRET,
-            Location.NOVA_AT_LAKE,
+        ],
+        Region.LAKE_CENTRAL.oceanless(): [
+            Location.CENTRAL_COMMS_PLINTH,
         ],
         Region.LAKE_EAST: [
             Location.BELOW_EAST_COMMS,
             Location.EAST_COMMS_ALCOVE,
-            Location.EAST_COMMS_PLINTH,
             Location.RUPTURE_TUTORIAL,
+        ],
+        Region.LAKE_EAST.oceanless(): [
+            Location.EAST_COMMS_PLINTH,
+        ],
+        Region.LAKE_EAST_TUNNEL: [
+            Location.EAST_LAKE_TUNNEL,
         ],
         Region.LAKE_WEST: [
             Location.ABOVE_PUMPHOUSE,
             Location.BELOW_WEST_COMMS,
             Location.CENTRAL_LAKEBED,
-            Location.WEST_COMMS_PLINTH,
+            Location.NOVA_AT_LAKE,
             Location.WEST_LAKE_CAVE,
         ],
+        Region.LAKE_WEST.oceanless(): [
+            Location.WEST_COMMS_PLINTH,
+        ],
         Region.LOWER_CHAPEL: [
-            Location.ASSEMBLY_GATE_CONTROL_PLINTH,
             Location.LOWER_CHAPEL_SECRET,
             Location.LOWER_CHAPEL_SKYBRIDGE,
+        ],
+        Region.LOWER_CHAPEL.oceanless(): [
+            Location.ASSEMBLY_GATE_CONTROL_PLINTH,
         ],
         Region.OLD_QUARRY_ROAD_LOWER: [
             Location.OLD_QUARRY_ROAD_BASECAMP,
         ],
         Region.OLD_QUARRY_ROAD_UPPER: [
             Location.NEAR_OLD_QUARRY_ROAD_PLINTH,
+        ],
+        Region.OLD_QUARRY_ROAD_UPPER.oceanless(): [
             Location.OLD_QUARRY_ROAD_PLINTH,
         ],
-        Region.PRISON_BLOCK: [
+        Region.PRISON_BLOCK.oceanless(): [
             Location.PRISON_BLOCK_PLINTH,
         ],
         Region.PRISON_CELL_1: [
@@ -362,13 +378,16 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.PRISON_CELL_3: [
             Location.LOWER_RIGHT_PRISON_CELL,
         ],
-        Region.PROTOTYPE_NODE: [
+        Region.PROTOTYPE_NODE_LOWER: [
             Location.PROTOTYPE_NODE,
-            Location.PROTOTYPE_NODE_CRATES,
+        ],
+        Region.PROTOTYPE_NODE_LOWER.oceanless(): [
             Location.PROTOTYPE_NODE_PLINTH,
         ],
+        Region.PROTOTYPE_NODE_UPPER: [
+            Location.PROTOTYPE_NODE_CRATES,
+        ],
         Region.REFUGE: [
-            Location.FLOODED_ARBORETUM,
             Location.TOWN_HERMIT,
             Location.VOS,
         ],
@@ -381,14 +400,20 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.EARLY_INITIATION_SITE_CLIMB,
             Location.INITIATION_SITE_CLIMB_MIDPOINT,
             Location.INITIATION_SITE_CLIMB_THORNY_SECRET,
-            Location.INITIATION_SITE_PLINTH,
             Location.TETSA,
             Location.WINDMILL_101_CLIMB,
+            Location.WINDMILL_103_THORNY_SECRET,
+            Location.WINDMILL_103_UNDERGROUND_SECRET,
+        ],
+        Region.SKY.oceanless(): [
+            Location.INITIATION_SITE_PLINTH,
         ],
         Region.SPILLWAYS_1: [
             Location.OUTSIDE_RED_ROOM,
-            Location.SPILLWAYS_PLINTH,
             Location.SPILLWAYS_UNLIT_TORCH_ROOM,
+        ],
+        Region.SPILLWAYS_1.oceanless(): [
+            Location.SPILLWAYS_PLINTH,
         ],
         Region.SPILLWAYS_2: [
             Location.SPILLWAYS_REMNANT_ROOM,
@@ -416,6 +441,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.ANCHOR_NODE_VERA_LEDGE,
         ],
         Region.VESTRY: [
+            Location.FLOODED_ARBORETUM,
             Location.VESTRY_SECRET,
             Location.VESTRY_SUPPLY_CRATE,
         ],
@@ -425,16 +451,14 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.WASH_PLATEAU: [
             Location.WASH_PLATEAU,
         ],
-        Region.WASH_WEST: [
+        Region.WASH_WEST.oceanless(): [
             Location.WASH_PLINTH,
         ],
         Region.WINDMILL_103: [
             Location.BELOW_DRIFTING_QUARRY_PLINTH,
-            Location.DRIFTING_QUARRY_PLINTH,
         ],
-        Region.WINDMILL_103_ACCESS: [
-            Location.WINDMILL_103_THORNY_SECRET,
-            Location.WINDMILL_103_UNDERGROUND_SECRET,
+        Region.WINDMILL_103.oceanless(): [
+            Location.DRIFTING_QUARRY_PLINTH,
         ],
     }.items():
         world.get_region(region).add_locations({loc: LOCATION_NAME_TO_ID[loc] for loc in locations})
@@ -443,8 +467,14 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
     for region, location, name in [
+        (Region.ASSEMBLY, EventLocation.MONITORING_AND_OBSERVATION_CONSOLE, EventItem.ASSEMBLY_ELEVATOR_CODE),
         (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_MERCY_BRIDGED),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE, EventItem.PUMPHOUSE_FIXED),
+        (Region.LAKE_WEST, EventLocation.WEST_COMMS_RECORDING, EventItem.SPILLWAYS_ELEVATOR_CODE),
+        (Region.LAKE_WEST, EventLocation.PUMPHOUSE_YELLOW_LORE, EventItem.PUMPHOUSE_PIPE1_CODE),
+        (Region.LAKE_WEST, EventLocation.PUMPHOUSE_RED_LORE, EventItem.PUMPHOUSE_PIPE2_CODE),
+        (Region.LAKE_WEST, EventLocation.PUMPHOUSE_GREEN_LORE, EventItem.PUMPHOUSE_PIPE3_CODE),
+        (Region.LAKE_WEST, EventLocation.PUMPHOUSE_BLUE_LORE, EventItem.PUMPHOUSE_PIPE4_CODE),
         (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
         (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_VERA_BRIDGED),
         (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),

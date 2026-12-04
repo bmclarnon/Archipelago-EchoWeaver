@@ -8,7 +8,7 @@ from typing import Any
 
 from worlds.AutoWorld import World
 
-from . import constants, items, locations, regions, puzzles, rules, web_world
+from . import items, locations, regions, puzzles, rules, web_world
 from . import options as echoweaver_options
 
 
@@ -30,11 +30,10 @@ class EchoWeaverWorld(World):
     item_name_to_id = items.ITEM_NAME_TO_ID
     item_name_groups = items.ITEM_NAME_GROUPS
 
-    origin_region_name = constants.Region.ASSEMBLY
-
     def generate_early(self) -> None:
-        # Logic does not yet support The Path.
-        self.multiworld.push_precollected(self.create_item(constants.Item.THE_PATH))
+        if "all" in self.options.logic_tricks:
+            for trick in echoweaver_options.LogicTrick:
+                self.options.logic_tricks.value.add(trick)
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
