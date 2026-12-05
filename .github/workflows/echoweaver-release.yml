@@ -28,17 +28,25 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python ModuleUpdate.py --yes
+      - name: Set APWorld version
+        env:
+          MANIFEST: 'worlds/echoweaver/archipelago.json'
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          jq --arg v "${VERSION%%-*}" '.world_version = $v' "$MANIFEST" > "$MANIFEST.tmp" && mv "$MANIFEST.tmp" "$MANIFEST"
       - name: Build APWorld
         run: python Launcher.py 'Build APWorlds' -- 'Echo Weaver' --skip_open_folder
       - name: Generate Template Options
-        run: python Launcher.py 'Generate Template Options' -- --skip_open_folder
+        run: |
+          python Launcher.py 'Generate Template Options' -- --skip_open_folder
+          mv "Players/Templates/Echo Weaver.yaml" "Players/Templates/Echo_Weaver.yaml"
       - uses: actions/attest@v4
         with:
           subject-path: '${{ github.workspace }}/build/apworlds/echoweaver.apworld'
       - uses: ncipollo/release-action@v1
         with:
           tag: ${{ github.ref_name }}
-          artifacts: 'build/apworlds/echoweaver.apworld,Players/Templates/Echo Weaver.yaml'
+          artifacts: 'build/apworlds/echoweaver.apworld,Players/Templates/Echo_Weaver.yaml'
           generateReleaseNotes: true
           immutableCreate: true
           # Tag names containing a hyphen are marked as prerelease (e.g. v1.0.0-pre1).
