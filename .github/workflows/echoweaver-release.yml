@@ -29,9 +29,9 @@ jobs:
           python -m pip install --upgrade pip
           python ModuleUpdate.py --yes
       - name: Build APWorld
-        run: python Launcher.py 'Build APWorlds' -- 'Echo Weaver'
+        run: python Launcher.py 'Build APWorlds' -- 'Echo Weaver' --skip_open_folder
       - name: Generate Template Options
-        run: python Launcher.py 'Generate Template Options' --skip_open_folder
+        run: python Launcher.py 'Generate Template Options' -- --skip_open_folder
       - uses: actions/attest@v4
         with:
           subject-path: '${{ github.workspace }}/build/apworlds/echoweaver.apworld'
@@ -39,7 +39,6 @@ jobs:
         with:
           tag: ${{ github.ref_name }}
           artifacts: 'build/apworlds/echoweaver.apworld,Players/Templates/Echo Weaver.yaml'
-
           generateReleaseNotes: true
           immutableCreate: true
           # Tag names containing a hyphen are marked as prerelease (e.g. v1.0.0-pre1).
