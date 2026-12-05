@@ -32,6 +32,10 @@ class EchoWeaverWorld(World):
 
     origin_region_name = constants.Region.ASSEMBLY
 
+    def generate_early(self) -> None:
+        # Logic does not yet support The Path.
+        self.multiworld.push_precollected(self.create_item(constants.Item.THE_PATH))
+
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
         locations.create_all_locations(self)
@@ -48,10 +52,14 @@ class EchoWeaverWorld(World):
     def get_filler_item_name(self) -> str:
         return items.get_random_filler_item_name(self)
 
+    def generate_basic(self) -> None:
+        self._keypads = puzzles.get_keypads(self.random)
+        self._frequencies = puzzles.get_frequencies(self.random)
+
     def fill_slot_data(self) -> Mapping[str, Any]:
         return self.options.as_dict("goal") | {
-            "keypads": puzzles.get_keypads(self.random),
-            "frequencies": puzzles.get_frequencies(self.random),
+            "keypads": self._keypads,
+            "frequencies": self._frequencies,
         }
 
     def generate_output(self, output_directory: str) -> None:

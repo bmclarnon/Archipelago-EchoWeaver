@@ -109,7 +109,7 @@ def create_all_items(world: EchoWeaverWorld) -> None:
         world.create_item(Item.DOUBLE_JUMP),
         world.create_item(Item.WALL_JUMP),
         world.create_item(Item.GRAPPLE),
-        world.create_item(Item.THE_PATH),
+        # world.create_item(Item.THE_PATH),
     ]
     itempool += [world.create_item(Item.REMNANT) for _ in range(20)]
     itempool += [world.create_item(Item.VESTIGE) for _ in range(12)]
