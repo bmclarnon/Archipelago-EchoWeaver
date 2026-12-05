@@ -12,10 +12,12 @@ Randomization shuffles collectables (Remnants of a Weaver, Vestiges of an
 Orator, Dewdrops of Enessa, and Calcified Enth) and abilities (double jump,
 wall jump, the glaive, etc.).
 
-- Items can be found at collectable locations. No items are located within
-  rifts.
+- Items can be found at collectable locations: freestanding items, NPC quest
+  rewards, and Plinth rewards. No items are located within rifts.
 - Abilities are unlocked via collectables, not player knowledge. For example,
-  the glaive cannot be recalled until the corresponding ability has been found.
+  the glaive cannot used until the corresponding ability has been found.
+- Keypad buttons are blank until The Path has been found. Keypad solutions are
+  randomized to prevent memorization.
 
 ## What is the goal of Echo Weaver when randomized?
 
