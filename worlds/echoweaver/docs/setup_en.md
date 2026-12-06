@@ -30,7 +30,7 @@
 3. Download and customize the Echo Weaver
    [Player YAML](https://github.com/bmclarnon/Archipelago-EchoWeaver/releases/latest/download/Echo_Weaver.yaml).
    Alternatively, use the Archipelago Client to generate this file.
-4. Generate and host a game as per the Archpelago
+4. Generate and host a game as per the Archipelago
    [setup guide](https://archipelago.gg/tutorial/Archipelago/setup_en#generating-a-game).
 
 ## Connecting
