@@ -19,7 +19,6 @@ _HAS_GLAIVE = Has(Item.GLAIVE)
 _HAS_RUPTURE = Has(Item.RUPTURE)
 _HAS_FOLD = Has(Item.REVELATION_OF_FOLDING)
 _HAS_OCEAN = Has(Item.REVELATION_OF_NEXUS)
-_HAS_TWIN_SIGHT = Has(Item.REVELATION_OF_TWIN_SIGHT)
 
 _CAN_GLAIVE_GRAPPLE = HasAll(Item.GLAIVE, Item.GRAPPLE)
 _CAN_GLAIVE_WARP = HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING)
@@ -30,6 +29,7 @@ _CAN_BURST = Has(Item.REVELATION_OF_AMPLIFICATION)
 _CAN_DOUBLE_JUMP = Has(Item.DOUBLE_JUMP)
 _CAN_WALL_JUMP = Has(Item.WALL_JUMP)
 _CAN_GRAPPLE = Has(Item.GRAPPLE)
+_CAN_LIGHT_GLAIVE = _HAS_GLAIVE & Has(Item.REVELATION_OF_TWIN_SIGHT) & (_CAN_GRAPPLE | _CAN_BREAK_TIME)
 
 
 def _Trick(name: str) -> OptionFilter:
@@ -424,12 +424,12 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.ANCHOR_NODE_VERA_LEDGE,
             # Either Corpse Warp plus height to make it up
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
             # Long Way
             (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
@@ -440,12 +440,12 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.SPILLWAYS_LAKEBED_LEFT,
             # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
             # Fold In, grab the bloom from the corpse in spillways
             (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
             (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
@@ -458,12 +458,12 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.SPILLWAYS_LAKEBED_CENTER,
             # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
             # Fold In, grab the bloom from the corpse in spillways
             (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
             (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
@@ -476,12 +476,12 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.SPILLWAYS_LAKEBED_RIGHT,
             # Corpse Warp, Churn, Warp to your corpse
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_TWIN_SIGHT) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _CAN_LIGHT_GLAIVE) |
             # Fold In, grab the bloom from the corpse in spillways
             (_CAN_WALL_JUMP & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
             (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
@@ -781,9 +781,9 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.SPILLWAYS_CLOSET,
-            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
-            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
-            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
+            (_CAN_GRAPPLE & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
+            (_CAN_BURST & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
+            (_CAN_DOUBLE_JUMP & _HAS_OCEAN & _HAS_GLAIVE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
             (_CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _HAS_GLAIVE & _HAS_RUPTURE) |
             (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_RUPTURE) |
@@ -856,7 +856,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             Location.BELOW_INITIATION_SITE,
-            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT) |
+            (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE) |
             (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_WALL_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
             (_CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_GRAPPLE & _HAS_GLAIVE & _HAS_FOLD) |
@@ -962,7 +962,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.OUTSIDE_RED_ROOM,
             # Get in the expected way
-            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD & _HAS_TWIN_SIGHT) |
+            (_HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD & _CAN_LIGHT_GLAIVE) |
             # Get in through the floor
             (_CAN_BURST & _CAN_BREAK_TIME & _HAS_GLAIVE & _HAS_RUPTURE & _HAS_FOLD) |
             # Ferry the bloom from spawn
@@ -980,7 +980,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.LOCKER_6,
             # Require Twin Sight unless the trick is enabled.
-            (True_(options=[_Trick(options.LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT)]) | _HAS_TWIN_SIGHT) & (
+            (True_(options=[_Trick(options.LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT)]) | _CAN_LIGHT_GLAIVE) & (
                 # The basic method
                 (_HAS_GLAIVE & _HAS_FOLD) |
                 # As you need to get up twice, you'd need ocean to get a second bloom
@@ -1052,16 +1052,16 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         ),
         (
             EventLocation.ANCHOR_NODE_MERCY,  # TODO: Review this logic.
-            _CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT
+            _CAN_BURST & _CAN_GRAPPLE & _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE
         ),
         (
             EventLocation.ANCHOR_NODE_VERA,  # TODO: Review this logic.
-            _HAS_OCEAN & _CAN_BREAK_TIME & _HAS_TWIN_SIGHT & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
+            _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_LIGHT_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
         ),
         (
             EventLocation.PUMPHOUSE,  # TODO: Review this logic.
             # TODO: Consider lore access as an alternative to Twin Sight.
-            _HAS_TWIN_SIGHT & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST | _HAS_GLAIVE)
+            _CAN_LIGHT_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST | _HAS_GLAIVE)
         ),
         (
             EventLocation.RELIC_DOOR,
