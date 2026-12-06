@@ -4,6 +4,7 @@
 
 - Echo Weaver (e.g. the
   [Steam](https://store.steampowered.com/app/2184080/Echo_Weaver/) release)
+- [Echo Weaver apworld](https://github.com/bmclarnon/Archipelago-EchoWeaver/releases/latest)
 - [BepInEx 5](https://github.com/bepinex/bepinex/releases)
 - [Echo Weaver Archipelago plugin](https://github.com/bmclarnon/EchoWeaverAP/releases/latest)
 
@@ -18,6 +19,19 @@
 3. Download
    [`EchoWeaverAP.zip`](https://github.com/bmclarnon/EchoWeaverAP/releases/latest/download/EchoWeaverAP.zip)
    and extract the contents into `BepInEx/plugins`.
+
+## Generating a Game
+
+1. Download and install the Archipelago client
+   ([setup guide](https://archipelago.gg/tutorial/Archipelago/setup_en)).
+2. Download the
+   [Echo Weaver apworld](https://github.com/bmclarnon/Archipelago-EchoWeaver/releases/latest/download/echoweaver.apworld)
+   to `Archipelago/custom_worlds`.
+3. Download and customize the Echo Weaver
+   [Player YAML](https://github.com/bmclarnon/Archipelago-EchoWeaver/releases/latest/download/Echo_Weaver.yaml).
+   Alternatively, use the Archipelago Client to generate this file.
+4. Generate and host a game as per the Archipelago
+   [setup guide](https://archipelago.gg/tutorial/Archipelago/setup_en#generating-a-game).
 
 ## Connecting
 
