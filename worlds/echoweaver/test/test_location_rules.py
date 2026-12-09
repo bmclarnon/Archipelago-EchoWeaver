@@ -1,11 +1,10 @@
 from collections.abc import Iterable
-import itertools
 from typing import override
 
 from BaseClasses import CollectionState
 
 from .bases import EchoWeaverTestBase
-from ..constants import EventItem, EventLocation, Item, Location
+from ..constants import EventLocation, Item, Location
 
 
 class LocationRulesTest(EchoWeaverTestBase):
@@ -17,24 +16,41 @@ class LocationRulesTest(EchoWeaverTestBase):
         locations: list[str],
         possible_items: Iterable[Iterable[str]],
         only_check_listed: bool = False,
+        sweep_for_advancements: bool = False,
     ) -> None:
+        # Check accessibility with only the provided items.
+        for item_names in possible_items:
+            state = CollectionState(self.multiworld)
+            for item in self.get_items_by_name(item_names):
+                state.collect(item, prevent_sweep=True)
+            if sweep_for_advancements:
+                state.sweep_for_advancements()
+            for location in locations:
+                self.assertTrue(state.can_reach(location, "Location", self.player),
+                                f"{location} is not reachable with {item_names}")
+
         super().assertAccessDependency(locations, possible_items, only_check_listed)
 
-        state = CollectionState(self.multiworld)
-        self.collect_all_but(list(itertools.chain.from_iterable(possible_items)), state)
+        # Check that all items are required for accessibility.
         for i, item_names in enumerate(possible_items):
             items = self.get_items_by_name(item_names)
+            base_state = CollectionState(self.multiworld)
             for item in items:
-                state.collect(item)
+                base_state.collect(item, prevent_sweep=True)
             for item in items:
-                while state.has(item.name, self.player):
+                if sweep_for_advancements:
+                    state = base_state.copy()
                     state.remove(item)
+                    state.sweep_for_advancements()
+                else:
+                    base_state.remove(item)
+                    state = base_state
                 for location in locations:
                     self.assertFalse(state.can_reach(location, "Location", self.player),
-                                     f"{location} is reachable without {item} (possible_items[{i}])")
-                state.collect(item)
-            for item in items:
-                state.remove(item)
+                                     f"{location} is reachable without {item} (possible_items[{i}]). "
+                                     f"State={[str(k) for k in state.prog_items[self.player].keys()]}")
+                if not sweep_for_advancements:
+                    base_state.collect(item, prevent_sweep=True)
 
     def test_drained_reservoir(self) -> None:
         self.assertAccessDependency(
@@ -590,8 +606,9 @@ class LocationRulesTest(EchoWeaverTestBase):
                     Item.REVELATION_OF_NEXUS,
                     Item.GLAIVE,
                     Item.REVELATION_OF_TWIN_SIGHT,
+                    Item.REVELATION_OF_UNBINDING,
                 ],
-                [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT],
+                [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT, Item.GRAPPLE],
                 # Long Way
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
@@ -1223,6 +1240,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                     Item.GLAIVE,
                     Item.REVELATION_OF_FOLDING,
                     Item.REVELATION_OF_TWIN_SIGHT,
+                    Item.REVELATION_OF_UNBINDING,
                 ],
                 [
                     Item.DOUBLE_JUMP,
@@ -1230,6 +1248,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                     Item.GLAIVE,
                     Item.REVELATION_OF_FOLDING,
                     Item.REVELATION_OF_TWIN_SIGHT,
+                    Item.REVELATION_OF_UNBINDING,
                 ],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.RUPTURE],
@@ -1475,7 +1494,7 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Location.OUTSIDE_RED_ROOM],
             [
                 # Get in the expected way
-                [Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_FOLDING, Item.REVELATION_OF_TWIN_SIGHT],
+                [Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_FOLDING, Item.REVELATION_OF_TWIN_SIGHT, Item.GRAPPLE],
                 # Get in through the floor
                 [
                     Item.REVELATION_OF_AMPLIFICATION,
@@ -1514,7 +1533,7 @@ class LocationRulesTest(EchoWeaverTestBase):
         self.assertAccessDependency(
             [Location.LOCKER_6],
             [
-                [Item.REVELATION_OF_TWIN_SIGHT, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
+                [Item.REVELATION_OF_TWIN_SIGHT, Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.GRAPPLE],
                 # As you need to get up twice, you'd need ocean to get a second bloom
                 [
                     Item.REVELATION_OF_TWIN_SIGHT,
@@ -1644,6 +1663,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                 [
                     Item.REVELATION_OF_AMPLIFICATION,
                     Item.GRAPPLE,
+                    Item.GLAIVE,
                     Item.REVELATION_OF_NEXUS,
                     Item.REVELATION_OF_UNBINDING,
                     Item.REVELATION_OF_TWIN_SIGHT,
@@ -1696,16 +1716,15 @@ class LocationRulesTest(EchoWeaverTestBase):
             [EventLocation.RELIC_DOOR],
             [
                 [
-                    EventItem.PUMPHOUSE_FIXED,
-                    EventItem.ANCHOR_NODE_JURAT_BRIDGED,
-                    EventItem.ANCHOR_NODE_MERCY_BRIDGED,
-                    EventItem.ANCHOR_NODE_VERA_BRIDGED,
                     Item.GRAPPLE,
+                    Item.REVELATION_OF_NEXUS,
                     Item.REVELATION_OF_UNBINDING,
                     Item.REVELATION_OF_AMPLIFICATION,
+                    Item.REVELATION_OF_TWIN_SIGHT,
                     Item.GLAIVE,
                     Item.REVELATION_OF_FOLDING,
                 ],
             ],
             only_check_listed=True,
+            sweep_for_advancements=True,
         )
