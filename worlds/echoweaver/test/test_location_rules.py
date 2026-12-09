@@ -1,9 +1,40 @@
+from collections.abc import Iterable
+import itertools
+from typing import override
+
+from BaseClasses import CollectionState
+
 from .bases import EchoWeaverTestBase
 from ..constants import EventItem, EventLocation, Item, Location
 
 
 class LocationRulesTest(EchoWeaverTestBase):
     run_default_tests = False
+
+    @override
+    def assertAccessDependency(
+        self,
+        locations: list[str],
+        possible_items: Iterable[Iterable[str]],
+        only_check_listed: bool = False,
+    ) -> None:
+        super().assertAccessDependency(locations, possible_items, only_check_listed)
+
+        state = CollectionState(self.multiworld)
+        self.collect_all_but(list(itertools.chain.from_iterable(possible_items)), state)
+        for i, item_names in enumerate(possible_items):
+            items = self.get_items_by_name(item_names)
+            for item in items:
+                state.collect(item)
+            for item in items:
+                while state.has(item.name, self.player):
+                    state.remove(item)
+                for location in locations:
+                    self.assertFalse(state.can_reach(location, "Location", self.player),
+                                     f"{location} is reachable without {item} (possible_items[{i}])")
+                state.collect(item)
+            for item in items:
+                state.remove(item)
 
     def test_drained_reservoir(self) -> None:
         self.assertAccessDependency(
@@ -66,6 +97,10 @@ class LocationRulesTest(EchoWeaverTestBase):
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.RUPTURE],
+                # Ocean to Central Comms, then wait for the lake to drain.
+                [Item.REVELATION_OF_NEXUS, Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION],
+                [Item.REVELATION_OF_NEXUS, Item.DOUBLE_JUMP, Item.GLAIVE, Item.GRAPPLE],
+                [Item.REVELATION_OF_NEXUS, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.GRAPPLE],
             ],
             only_check_listed=True,
         )
@@ -107,6 +142,9 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Two moves to access the area plus break
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
+                # Take Ocean to Central Comms, then wait for the lake to drain
+                [Item.REVELATION_OF_NEXUS, Item.REVELATION_OF_AMPLIFICATION],
+                [Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.GRAPPLE],
             ],
             only_check_listed=True,
         )
@@ -177,9 +215,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Glaiveless
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
                 # Everything else is just complete it like normal
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE],
@@ -263,10 +298,6 @@ class LocationRulesTest(EchoWeaverTestBase):
         self.assertAccessDependency(
             [Location.WASH_PLATEAU],
             [
-                # From Refuge, just do the normal path
-                [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # Or From top of cathedral
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # Glaiveless
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
                 # From top of Cathedral
@@ -298,13 +329,10 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Glaiveless
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
                 # Top of Cathedral, on balcony, land on balcony, jump towards courtyard, land on a thing, parkour
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 # Top of Cathedral, just to courtyard, pull yourself up, parkour, double jump to win
-                [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE],
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
             ],
@@ -318,8 +346,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Go to top of Cathedral. On balcony, land ON the balcony
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.GRAPPLE, Item.GLAIVE],
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # Glaiveless
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
             ],
@@ -367,7 +393,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Dying in front of Verrik Spawns your corpse up, so you don't need wall jump
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_NEXUS],
                 # Ocean Pathing with Glaive
-                [Item.GRAPPLE, Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.REVELATION_OF_NEXUS, Item.GLAIVE],
                 # With the sync, just normal pathing to the secret
                 [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
@@ -409,8 +434,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # With folding, you can use either ability, keep moving, and throw the glaive above the warp
                 [Item.DOUBLE_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # To use grapple, you'd need break time for the first room to get past the jump from below
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # If starting with the Glaive, you'll need either two abilities
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
@@ -432,8 +455,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # With folding, you can use either ability, keep moving, and throw the glaive above the warp
                 [Item.DOUBLE_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # To use grapple, you'd need break time for the first room to get past the jump from below
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # If starting with the Glaive, you'll need either two abilities
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
@@ -455,8 +476,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # With folding, you can use either ability, keep moving, and throw the glaive above the warp
                 [Item.DOUBLE_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # To use grapple, you'd need break time for the first room to get past the jump from below
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # If starting with the Glaive, you'll need either two abilities
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
@@ -480,9 +499,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE],
                 [Item.DOUBLE_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.GLAIVE],
-                [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # Glaiveless, Pathing to elevator, clear the gap, go down grab a bloom, go to the top, cross the long
                 # line, go down, burst your way through.
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
@@ -513,21 +530,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Location.SPILLWAYS_PLINTH],
             [
                 # Don't believe there is any way to get a Bloom here using less abilites
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GLAIVE,
-                    Item.RUPTURE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
-                [
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GRAPPLE,
-                    Item.GLAIVE,
-                    Item.RUPTURE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_FOLDING],
                 [
                     Item.DOUBLE_JUMP,
@@ -584,33 +586,12 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Either Corpse Warp plus height to make it up
                 [Item.GRAPPLE, Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT],
                 [
-                    Item.GRAPPLE,
-                    Item.REVELATION_OF_NEXUS,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                    Item.REVELATION_OF_TWIN_SIGHT,
-                ],
-                [
                     Item.REVELATION_OF_AMPLIFICATION,
                     Item.REVELATION_OF_NEXUS,
                     Item.GLAIVE,
-                    Item.REVELATION_OF_TWIN_SIGHT,
-                ],
-                [
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.REVELATION_OF_NEXUS,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
                     Item.REVELATION_OF_TWIN_SIGHT,
                 ],
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT],
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.WALL_JUMP,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                    Item.REVELATION_OF_TWIN_SIGHT,
-                ],
                 # Long Way
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
@@ -631,21 +612,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [
                 # Corpse Warp, Churn, Warp to your corpse
                 [Item.GRAPPLE, Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT],
-                [
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.REVELATION_OF_NEXUS,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_TWIN_SIGHT,
-                    Item.GRAPPLE,
-                ],
-                [
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.REVELATION_OF_NEXUS,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_TWIN_SIGHT,
-                    Item.REVELATION_OF_UNBINDING,
-                ],
-                [Item.DOUBLE_JUMP, Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_TWIN_SIGHT, Item.GRAPPLE],
                 [
                     Item.DOUBLE_JUMP,
                     Item.REVELATION_OF_NEXUS,
@@ -753,8 +719,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
                 # Break Time or Sync needed to beat the gate. Double Jump or Grapple needed to get height. Burst can be
                 # used if using Sync.
-                [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.DOUBLE_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
@@ -770,10 +734,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # maze.
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
-                # Go to initial sync, drop glaive to second sync, warp right, open, throw right, warp right, roll left,
-                # throw left, warp to glaive, drop glaive, roll right, warp to glaive, do the plinth as normal.
-                [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
             ],
             only_check_listed=True,
         )
@@ -824,7 +784,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [
                 [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_NEXUS, Item.REVELATION_OF_UNBINDING],
                 [Item.GRAPPLE, Item.REVELATION_OF_NEXUS, Item.REVELATION_OF_UNBINDING],
-                [Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.GLAIVE, Item.RUPTURE],
                 [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # Glaiveless
@@ -1034,19 +993,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Same as the plinth, you just get to ferry a bloom
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.WALL_JUMP,
-                    Item.REVELATION_OF_UNBINDING,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
-                [
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.REVELATION_OF_UNBINDING,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
             ],
             only_check_listed=True,
         )
@@ -1188,8 +1134,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Location.ABOVE_CATHEDRAL_ENTRANCE],
             [
                 # Cathedral top, stand on balcony, hit it on the way down
-                [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.GRAPPLE, Item.GLAIVE],
                 # Glaiveless
@@ -1242,9 +1186,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # can burst, and jump to get up to the top.
                 [Item.WALL_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 # Just bring a bloom to the room.
-                [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
                 # Glaiveless pathing
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
@@ -1323,7 +1265,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # Use the grapple Points, and since you still can't get in via just the grapple point, extra height
                 [Item.DOUBLE_JUMP, Item.GRAPPLE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE],
-                [Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.GLAIVE],
                 # Be immune to damage, walk over the spikes, the jump in
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING],
@@ -1401,21 +1342,6 @@ class LocationRulesTest(EchoWeaverTestBase):
         self.assertAccessDependency(
             [Location.BELOW_INITIATION_SITE],
             [
-                [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [
-                    Item.WALL_JUMP,
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GRAPPLE,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GRAPPLE,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GRAPPLE, Item.GLAIVE],
                 [Item.WALL_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
@@ -1496,18 +1422,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                 [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
                 # Go up and over the balcony, jump to the bottom of the pit, open the statue, grab a bloom, grab the
                 # thing.
-                [Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
-                # Do the Chapel Escape, go to the courtyard, DIE. Go to your corpse with the glaive, go to the top
-                # floor, go back to the corpse, jump to the bottom, proceed as normal.
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.WALL_JUMP,
-                    Item.REVELATION_OF_NEXUS,
-                    Item.REVELATION_OF_UNBINDING,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
             ],
             only_check_listed=True,
         )
@@ -1522,9 +1437,6 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # If Double jumping, use either grapple or wall jump, get to the top, break the thing to the left, hurl
                 # right, fold and proceed.
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # Alt to use grapple, you'd need break time for the first room to get past the jump from below
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # If starting with the Glaive, you'll need either two abilities
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 [Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
@@ -1550,9 +1462,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                 # can burst, and jump to get up to the top.
                 [Item.WALL_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GLAIVE],
                 # Just bring a bloom to the room.
-                [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
-                [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE],
                 # Glaiveless pathing
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
@@ -1640,20 +1550,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Location.INITIATION_SITE_CLIMB_MIDPOINT],
             [
                 [Item.DOUBLE_JUMP, Item.WALL_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                [
-                    Item.WALL_JUMP,
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GRAPPLE,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
-                [
-                    Item.DOUBLE_JUMP,
-                    Item.REVELATION_OF_AMPLIFICATION,
-                    Item.GRAPPLE,
-                    Item.GLAIVE,
-                    Item.REVELATION_OF_FOLDING,
-                ],
                 [Item.WALL_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.GRAPPLE, Item.GLAIVE],
             ],
@@ -1666,8 +1562,6 @@ class LocationRulesTest(EchoWeaverTestBase):
             [
                 # Pure skill
                 [Item.GLAIVE, Item.REVELATION_OF_FOLDING],
-                # Setup the Death Warp for next round
-                [Item.REVELATION_OF_NEXUS, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
                 # Setup the Death Warp for next round, starting at cathedral top
                 [Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_NEXUS, Item.GLAIVE],
                 # Setup the Death Warp for next round, starting at cathedral top
