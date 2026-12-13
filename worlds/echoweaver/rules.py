@@ -1260,8 +1260,8 @@ def _set_all_item_rules(world: EchoWeaverWorld) -> None:
     sphere1_item_ids = {world.item_name_to_id[i] for i in sphere1_items}
     world.get_location(Location.ASSEMBLY_PIT_LEFT).item_rule = (
         lambda item: item.player == world.player and item.code in sphere1_item_ids
-    ) 
- 
+    )
+
 
 def _set_completion_condition(world: EchoWeaverWorld) -> None:
     world.set_completion_rule(Has(EventItem.VICTORY))
