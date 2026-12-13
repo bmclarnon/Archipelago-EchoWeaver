@@ -130,15 +130,27 @@ class EventLocation(enum.StrEnum):
     ANCHOR_NODE_JURAT = "Anchor Node Jurat"
     ANCHOR_NODE_MERCY = "Anchor Node Mercy"
     ANCHOR_NODE_VERA = "Anchor Node Vera"
+    MONITORING_AND_OBSERVATION_CONSOLE = "Monitoring & Observation Console"
     PUMPHOUSE = "Pumphouse"
+    PUMPHOUSE_YELLOW_LORE = "Pumphouse Yellow Pipe Lore"
+    PUMPHOUSE_RED_LORE = "Pumphouse Red Pipe Lore"
+    PUMPHOUSE_GREEN_LORE = "Pumphouse Green Pipe Lore"
+    PUMPHOUSE_BLUE_LORE = "Pumphouse Blue Pipe Lore"
     RELIC_DOOR = "Relic Door"
+    WEST_COMMS_RECORDING = "West Comms Recording"
 
 
 class EventItem(enum.StrEnum):
     ANCHOR_NODE_JURAT_BRIDGED = "Anchor Node Jurat Bridged"
     ANCHOR_NODE_MERCY_BRIDGED = "Anchor Node Mercy Bridged"
     ANCHOR_NODE_VERA_BRIDGED = "Anchor Node Vera Bridged"
+    ASSEMBLY_ELEVATOR_CODE = "Assembly Elevator Code"
+    PUMPHOUSE_PIPE1_CODE = "Pumphouse Pipe 1 Code"
+    PUMPHOUSE_PIPE2_CODE = "Pumphouse Pipe 2 Code"
+    PUMPHOUSE_PIPE3_CODE = "Pumphouse Pipe 3 Code"
+    PUMPHOUSE_PIPE4_CODE = "Pumphouse Pipe 4 Code"
     PUMPHOUSE_FIXED = "Pumphouse Fixed"
+    SPILLWAYS_ELEVATOR_CODE = "Spillways Elevator Code"
     VICTORY = "Victory"
 
 
@@ -160,11 +172,13 @@ class Region(enum.StrEnum):
     CATHEDRAL_ENTRANCE_2 = enum.auto()
     CATHEDRAL_ENTRANCE_3 = enum.auto()
     CATHEDRAL_MAIN = enum.auto()
+    CATHEDRAL_MAIN_SECRET = enum.auto()
     CATHEDRAL_UPPER = enum.auto()
     CATHEDRAL_UPPER_BACK = enum.auto()
     FORGOTTEN_ANNEX = enum.auto()
     LAKE_CENTRAL = enum.auto()
     LAKE_EAST = enum.auto()
+    LAKE_EAST_TUNNEL = enum.auto()
     LAKE_WEST = enum.auto()
     LOWER_CHAPEL = enum.auto()
     OCEAN = enum.auto()
@@ -176,7 +190,8 @@ class Region(enum.StrEnum):
     PRISON_CELL_1 = enum.auto()
     PRISON_CELL_3 = enum.auto()
     PRISON_CELL_4 = enum.auto()
-    PROTOTYPE_NODE = enum.auto()
+    PROTOTYPE_NODE_LOWER = enum.auto()
+    PROTOTYPE_NODE_UPPER = enum.auto()
     REFUGE = enum.auto()
     RESERVOIR = enum.auto()
     SKY = enum.auto()
@@ -195,5 +210,23 @@ class Region(enum.StrEnum):
     WASH_PLATEAU = enum.auto()
     WASH_WEST = enum.auto()
     WINDMILL_103 = enum.auto()
-    WINDMILL_103_ACCESS = enum.auto()
     VIVARY = enum.auto()
+
+    def oceanless(self) -> str:
+        """Returns the "oceanless" name for this region.
+
+        To handle the fact that plinths require locations to be reached without using the Ocean, the world contains two
+        copies of each region: a normal one and one that's only reachable without using the ocean. It's always possible
+        to move from the oceanless region to the normal region, but the opposite is only possible at sync points. All
+        Ocean-based entrances are only defined between the normal regions.
+
+        Oceanless regions can generally be ignored except when dealing with rules for plinths.
+        """
+        return f"{self} w/o ocean"
+
+
+def GetEntranceName(src: Region, dst: Region, *, oceanless: bool = False) -> str:
+    """Returns the name of an entrance between two regions."""
+    if oceanless:
+        return f"{src.oceanless()} -> {dst.oceanless()}"
+    return f"{src} -> {dst}"
