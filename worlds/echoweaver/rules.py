@@ -1250,7 +1250,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
 def _set_all_item_rules(world: EchoWeaverWorld) -> None:
     # Since there's currently only one sphere 1 check, it's necessary to be *very* careful about what is placed there.
     # To help prevent fill errors, we provide some hints of items that won't immediately result in no reachable
-    # locations. This is also applied in multiworld seeds to avoid immediate BK mode.
+    # locations.
     sphere1_items = {
         Item.REVELATION_OF_NEXUS,
         Item.REVELATION_OF_AMPLIFICATION,
@@ -1259,7 +1259,7 @@ def _set_all_item_rules(world: EchoWeaverWorld) -> None:
     }
     sphere1_item_ids = {world.item_name_to_id[i] for i in sphere1_items}
     world.get_location(Location.ASSEMBLY_PIT_LEFT).item_rule = (
-        lambda item: item.player == world.player and item.code in sphere1_item_ids
+        lambda item: item.player != world.player or item.code in sphere1_item_ids
     )
 
 
