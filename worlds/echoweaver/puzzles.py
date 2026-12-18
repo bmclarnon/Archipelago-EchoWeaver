@@ -149,6 +149,15 @@ def get_keypads(rng: random.Random) -> dict[int, tuple[list[list[int]], list[tup
     }
 
 
+def get_pumphouse_code(rng: random.Random) -> list[int]:
+    # Any code is valid so long as it requires at least one pipe to be turned from the initial orientation.
+    initial = [180, 0, 0, 90]
+    code = initial
+    while code == initial:
+        code = rng.choices([-90, 0, 90, 180], k=4)
+    return code
+
+
 def _expand_symmetries(digits: list[int]) -> collections.defaultdict[int, set[tuple[int, int]]]:
     def reverse_bits(x: int) -> int:
         return (
