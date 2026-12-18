@@ -30,6 +30,17 @@ class Glide(Toggle):
     display_name = "Glide"
 
 
+class _DamageMultiplier(Choice):
+    """Scales damage received by the player."""
+    display_name = "Damage Multiplier"
+    default = 1
+    option_half = 0
+    option_normal = 1
+    option_double = 2
+    option_quadruple = 4
+    option_ohko = 24
+
+
 class LogicTrick(enum.StrEnum):
     """Logic trick names; must be lowercase."""
     LOCKER_6_WITHOUT_TWIN_SIGHT = "locker 6 without twin sight"
@@ -217,5 +228,6 @@ class _OutputPlando(Toggle):
 class EchoWeaverOptions(PerGameCommonOptions):
     goal: Goal
     glide: Glide
+    damage_multiplier: _DamageMultiplier
     logic_tricks: LogicTricks
     output_plando: _OutputPlando
