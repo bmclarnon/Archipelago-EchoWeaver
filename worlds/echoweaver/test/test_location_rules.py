@@ -1525,7 +1525,7 @@ class LocationRulesTest(EchoWeaverTestBase):
             only_check_listed=True,
         )
 
-    def test_advanced_research(self) -> None:
+    def test_advanced_research_secret(self) -> None:
         possible_items = [
             # Go up elevator, drop down, get on the other side of the box
             [Item.DOUBLE_JUMP],
@@ -1535,7 +1535,7 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Item.GRAPPLE, Item.GLAIVE],
         ]
         self.assertAccessDependency(
-            [Location.ADVANCED_RESEARCH],
+            [Location.ADVANCED_RESEARCH_SECRET],
             possible_items,
             only_check_listed=True,
             sweep_for_advancements=True,
@@ -1543,7 +1543,7 @@ class LocationRulesTest(EchoWeaverTestBase):
 
         with self.withTricks(LogicTrick.DEATH_WARP_JUMP):
             self.assertAccessDependency(
-                [Location.ADVANCED_RESEARCH],
+                [Location.ADVANCED_RESEARCH_SECRET],
                 possible_items + [[Item.REVELATION_OF_NEXUS]],
                 only_check_listed=True,
                 sweep_for_advancements=True,
@@ -1886,6 +1886,9 @@ class LocationRulesTest(EchoWeaverTestBase):
             only_check_listed=True,
         )
 
+    def test_assembly_pit_left(self) -> None:
+        self.assertTrue(self.can_reach_location(Location.ASSEMBLY_PIT_LEFT))
+
     def test_assembly_pit_right(self) -> None:
         self.assertAccessDependency(
             [Location.ASSEMBLY_PIT_RIGHT],
@@ -2089,6 +2092,23 @@ class LocationRulesTest(EchoWeaverTestBase):
                     Item.GLAIVE,
                     Item.REVELATION_OF_FOLDING,
                 ],
+            ],
+            only_check_listed=True,
+            sweep_for_advancements=True,
+        )
+
+    def test_start_room(self) -> None:
+        self.assertTrue(self.can_reach_location(Location.START_ROOM))
+
+    def test_slide_tutorial(self) -> None:
+        self.assertTrue(self.can_reach_location(Location.SLIDE_TUTORIAL))
+
+    def test_advanced_research_loop(self) -> None:
+        self.assertAccessDependency(
+            [Location.ADVANCED_RESEARCH_LOOP],
+            [
+                [Item.GLAIVE],
+                [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
             ],
             only_check_listed=True,
             sweep_for_advancements=True,

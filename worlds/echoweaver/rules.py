@@ -586,7 +586,7 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
 
 
 def _set_all_location_rules(world: EchoWeaverWorld) -> None:
-    for location, rule in [
+    rules = [
         (Location.DRAINED_RESERVOIR, _CAN_BURST | _CAN_GRAPPLE),
         (Location.WEST_LAKE_CAVE, _CAN_RUPTURE & _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_WALL_JUMP)),
         (
@@ -1020,7 +1020,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             )
         ),
         (
-            Location.ADVANCED_RESEARCH,
+            Location.ADVANCED_RESEARCH_SECRET,
             # Take the elevator and get around the block.
             (
                 (_HAS_THE_PATH | _HAS_ASSEMBLY_ELEVATOR_CODE) &
@@ -1292,24 +1292,32 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 filtered_resolution=True,
             )
         ),
-    ]:
+    ]
+    if world.options.additional_early_locations.value:
+        rules.extend([
+            (Location.START_ROOM, True_()),
+            (Location.SLIDE_TUTORIAL, True_()),
+            (Location.ADVANCED_RESEARCH_LOOP, _HAS_GLAIVE | (_CAN_BURST & _CAN_BREAK_TIME)),
+        ])
+    for location, rule in rules:
         world.set_rule(world.get_location(location), rule)
 
 
 def _set_all_item_rules(world: EchoWeaverWorld) -> None:
-    # Since there's currently only one sphere 1 check, it's necessary to be *very* careful about what is placed there.
-    # To help prevent fill errors, we provide some hints of items that won't immediately result in no reachable
-    # locations.
-    sphere1_items = {
-        Item.REVELATION_OF_NEXUS,
-        Item.REVELATION_OF_AMPLIFICATION,
-        Item.DOUBLE_JUMP,
-        Item.WALL_JUMP,
-    }
-    sphere1_item_ids = {world.item_name_to_id[i] for i in sphere1_items}
-    world.get_location(Location.ASSEMBLY_PIT_LEFT).item_rule = (
-        lambda item: item.player != world.player or item.code in sphere1_item_ids
-    )
+    if not world.options.additional_early_locations.value:
+        # Since there's currently only one sphere 1 check, it's necessary to be *very* careful about what is placed
+        # there. To help prevent fill errors, we provide some hints of items that won't immediately result in no
+        # reachable locations.
+        sphere1_items = {
+            Item.REVELATION_OF_NEXUS,
+            Item.REVELATION_OF_AMPLIFICATION,
+            Item.DOUBLE_JUMP,
+            Item.WALL_JUMP,
+        }
+        sphere1_item_ids = {world.item_name_to_id[i] for i in sphere1_items}
+        world.get_location(Location.ASSEMBLY_PIT_LEFT).item_rule = (
+            lambda item: item.player != world.player or item.code in sphere1_item_ids
+        )
 
 
 def _set_completion_condition(world: EchoWeaverWorld) -> None:

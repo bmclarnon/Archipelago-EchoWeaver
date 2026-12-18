@@ -82,7 +82,7 @@ _LOCATION_NAME_TO_ID = {
     Location.SPILLWAYS_CLOSET: 0x20b,
     Location.MID_TUTORIAL_SECRET: 0x20c,
     Location.MONITORING_AND_OBSERVATION: 0x20d,
-    Location.ADVANCED_RESEARCH: 0x20e,
+    Location.ADVANCED_RESEARCH_SECRET: 0x20e,
     Location.PROTOTYPE_NODE_CRATES: 0x20f,
     Location.OLD_QUARRY_ROAD_BASECAMP: 0x210,
     Location.INITIATION_SITE_CLIMB_THORNY_SECRET: 0x211,
@@ -108,6 +108,11 @@ _LOCATION_NAME_TO_ID = {
     Location.VOS: 0x401,
     Location.NOVA_AT_Z: 0x402,
     Location.TETSA: 0x403,
+
+    # Randomizer-specific locations
+    Location.START_ROOM: 0x600,
+    Location.SLIDE_TUTORIAL: 0x601,
+    Location.ADVANCED_RESEARCH_LOOP: 0x602,
 }
 LOCATION_NAME_TO_ID = {k.value: v for k, v in _LOCATION_NAME_TO_ID.items()}
 
@@ -120,7 +125,8 @@ _LOCATION_NAME_GROUPS = {
         Location.VESTRY_SUPPLY_CRATE,
     },
     "Assembly": {
-        Location.ADVANCED_RESEARCH,
+        Location.ADVANCED_RESEARCH_LOOP,
+        Location.ADVANCED_RESEARCH_SECRET,
         Location.ASSEMBLY_GATE_CONTROL_PLINTH,
         Location.ASSEMBLY_PIT_LEFT,
         Location.ASSEMBLY_PIT_RIGHT,
@@ -134,6 +140,8 @@ _LOCATION_NAME_GROUPS = {
         Location.PROTOTYPE_NODE,
         Location.PROTOTYPE_NODE_CRATES,
         Location.PROTOTYPE_NODE_PLINTH,
+        Location.SLIDE_TUTORIAL,
+        Location.START_ROOM,
     },
     "Cathedral Courtyard": {
         Location.ABOVE_CATHEDRAL_ENTRANCE,
@@ -264,7 +272,7 @@ def create_all_locations(world: EchoWeaverWorld) -> None:
 
 def _create_regular_locations(world: EchoWeaverWorld) -> None:
     """Adds all regular Echo Weaver locations to the multiworld."""
-    for region, locations in {
+    mapping = {
         Region.ACCESS_ELEVATOR.oceanless(): [
             Location.ACCESS_ELEVATOR_PLINTH,
         ],
@@ -272,7 +280,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.ACCESS_ELEVATOR_SHAFT,
         ],
         Region.ADVANCED_RESEARCH: [
-            Location.ADVANCED_RESEARCH,
+            Location.ADVANCED_RESEARCH_SECRET,
         ],
         Region.ASSEMBLY: [
             Location.ASSEMBLY_PIT_LEFT,
@@ -460,7 +468,14 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.WINDMILL_103.oceanless(): [
             Location.DRIFTING_QUARRY_PLINTH,
         ],
-    }.items():
+    }
+    if world.options.additional_early_locations.value:
+        mapping[Region.ASSEMBLY].extend([
+            Location.START_ROOM,
+            Location.SLIDE_TUTORIAL,
+            Location.ADVANCED_RESEARCH_LOOP
+        ])
+    for region, locations in mapping.items():
         world.get_region(region).add_locations({loc: LOCATION_NAME_TO_ID[loc] for loc in locations})
 
 
