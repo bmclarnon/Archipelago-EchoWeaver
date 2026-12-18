@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Callable, Iterable, cast
+import dataclasses
+from typing import TYPE_CHECKING, Callable, Iterable, cast, override
 
+from BaseClasses import CollectionState
 from rule_builder.options import OptionFilter
 from rule_builder.rules import (
     And, AtLeast, CanReachEntrance, CanReachLocation, CanReachRegion, False_, Filtered, Has, HasAll, Rule, True_
@@ -96,6 +98,44 @@ def _CanJumpHigher(oceanless: bool) -> Rule:
     return _CAN_JUMP_HIGHER if oceanless else _CAN_JUMP_HIGHER_OR_OCEAN
 
 
+@dataclasses.dataclass
+class CanTakeDamage(Rule["EchoWeaverWorld"], game="Echo Weaver"):
+    """Ensures the player has enough health to take at least N half-hearts of damage.
+
+    Damage should be measured after the player has touched the glaive.
+    """
+    damage: int
+
+    @override
+    def _instantiate(self, world: EchoWeaverWorld) -> Rule.Resolved:
+        return self.Resolved(
+            self.damage * (world.options.damage_multiplier.value or 0.5),
+            player=world.player,
+            caching_enabled=getattr(world, "rule_caching_enabled", False),
+        )
+
+    class Resolved(Rule.Resolved):
+        damage: float
+
+        @override
+        def _evaluate(self, state: CollectionState) -> bool:
+            actual_damage = self.damage
+            if not state.has(Item.GLAIVE, self.player):
+                actual_damage *= 2
+            max_health = 6 + state.count(Item.REMNANT, self.player) / 4
+            if state.has(Item.REVELATION_OF_AMPLIFICATION, self.player):
+                max_health += 8
+            return actual_damage < max_health
+
+        @override
+        def item_dependencies(self) -> dict[str, set[int]]:
+            return {
+                Item.GLAIVE: {id(self)},
+                Item.REMNANT: {id(self)},
+                Item.REVELATION_OF_AMPLIFICATION: {id(self)},
+            }
+
+
 def set_all_rules(world: EchoWeaverWorld) -> None:
     _set_all_entrance_rules(world)
     _set_all_location_rules(world)
@@ -128,7 +168,7 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         ),
         (Region.ACCESS_ELEVATOR_TOP, Region.LAKE_EAST, _CAN_RUPTURE),
         (Region.ADVANCED_RESEARCH, Region.ASSEMBLY, True_()),
-        (Region.ADVANCED_RESEARCH, Region.ASSEMBLY_GATE, True_()),
+        (Region.ADVANCED_RESEARCH, Region.ASSEMBLY_GATE, _CAN_JUMP_HIGHER | CanTakeDamage(1)),
         (
             Region.ASSEMBLY, Region.ADVANCED_RESEARCH,
             lambda oceanless:
@@ -871,7 +911,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             _CAN_BREAK_TIME & _CAN_GRAPPLE & _HAS_THE_PATH & (
                 (_CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
                 Filtered(
-                    _HAS_GLAIVE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP,
+                    _HAS_GLAIVE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & CanTakeDamage(1),
                     options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
                 )
             )
@@ -933,10 +973,12 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.UPPER_RIGHT_PRISON_CELL,
             # Carefully jump through the saw blades. Double jump + wall jump and double jump + burst should use the
-            # right-hand side and take a hit (0.5 damage).
-            AtLeast(2, _CAN_DOUBLE_JUMP, _CAN_WALL_JUMP, _CAN_BURST, _CAN_GLAIVE_GRAPPLE) |
+            # right-hand side and take a hit.
+            AtLeast(2, _CAN_WALL_JUMP, _CAN_BURST, _CAN_GLAIVE_GRAPPLE) |
+            (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE) |
+            (_CAN_DOUBLE_JUMP & (_CAN_WALL_JUMP | _CAN_BURST) & CanTakeDamage(1)) |
             (_CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST)) |
-            Filtered(_CAN_WALL_JUMP, options=[_Trick(LogicTrick.PRISON_CELL_WALL_JUMP)]) |
+            Filtered(_CAN_WALL_JUMP & CanTakeDamage(3), options=[_Trick(LogicTrick.PRISON_CELL_WALL_JUMP)]) |
             # Break time.
             (
                 _CAN_BREAK_TIME & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE) &
@@ -1001,7 +1043,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                     LogicTrick.INITIATION_SITE_CLIMB_THORNY_SECRET_WITH_BURST, (_HAS_GLAIVE | _CAN_DOUBLE_JUMP)
                 )
             ) |
-            Filtered(_CAN_GRAPPLE & _CAN_DOUBLE_JUMP, options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)]) |
+            Filtered(
+                _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & CanTakeDamage(1),
+                options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
+            ) |
             Filtered(
                 _CAN_GRAPPLE & _CAN_GLAIVE_WARP,
                 options=[_Trick(LogicTrick.INITIATION_SITE_CLIMB_THORNY_SECRET_WARP)],
@@ -1025,7 +1070,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # site locations.)
             (_CAN_GRAPPLE & _CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
             Filtered(
-                _CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP,
+                _CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP & CanTakeDamage(1),
                 options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
             )
         ),
@@ -1155,7 +1200,11 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.INITIATION_SITE_CLIMB_MIDPOINT,
             _CAN_GLAIVE_GRAPPLE & (
-                _CAN_BURST | Filtered(_CAN_DOUBLE_JUMP, options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)])
+                _CAN_BURST |
+                Filtered(
+                    _CAN_DOUBLE_JUMP & CanTakeDamage(1),
+                    options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)]
+                )
             )
         ),
 

@@ -56,7 +56,9 @@ class EchoWeaverWorld(World):
         self._frequencies = puzzles.get_frequencies(self.random)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
+        damage_multiplier = self.options.damage_multiplier.value or 0.5
         return self.options.as_dict("goal") | {
+            "damageMultiplier": damage_multiplier,
             "keypads": self._keypads,
             "frequencies": self._frequencies,
         }
