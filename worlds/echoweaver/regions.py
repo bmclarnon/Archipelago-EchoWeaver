@@ -178,6 +178,7 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
         ],
         Region.PATERNOST: [
             Region.CATHEDRAL_COURTYARD,
+            Region.CATHEDRAL_DEPTHS_GRAVE,
             Region.CATHEDRAL_DEPTHS_LOOP,
             Region.CATHEDRAL_DEPTHS_LOOP_EXIT,
             Region.CATHEDRAL_ENTRANCE_3,

@@ -1219,6 +1219,17 @@ class LocationRulesTest(EchoWeaverTestBase):
             only_check_listed=True,
         )
 
+    def test_tomb_of_the_traitor(self) -> None:
+        self.assertAccessDependency(
+            [Location.TOMB_OF_THE_TRAITOR],
+            [
+                [Item.GLAIVE, Item.GRAPPLE, Item.THE_PATH],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.DOUBLE_JUMP, Item.THE_PATH],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.REVELATION_OF_AMPLIFICATION, Item.THE_PATH],
+            ],
+            only_check_listed=True,
+        )
+
     def test_reservoir_entrance(self) -> None:
         possible_items = [
             # You need to get up the thing, plus rupture the wall. Any combination works
