@@ -67,6 +67,27 @@ class _ProgressiveGlaive(DefaultOnToggle):
     display_name = "Progressive Glaive"
 
 
+class _ShuffleShop(DefaultOnToggle):
+    """Shuffles the items offered by Z's shops."""
+    display_name = "Shuffle Z's Shop"
+
+
+class _SecretsMaps(DefaultOnToggle):
+    """Includes secrets map items that show collectables on the map.
+
+    Requires shuffling Z's shop.
+    """
+    display_name = "Include Secrets Maps"
+
+
+class _MergedMaps(Toggle):
+    """Combines maps collectables into one normal map and one secrets map (if enabled).
+
+    Requires shuffling Z's shop.
+    """
+    display_name = "Merged Maps"
+
+
 class _AdditionalEarlyLocations(DefaultOnToggle):
     """Adds new sphere 1 and 2 locations to increase early game variety.
 
@@ -108,6 +129,7 @@ class LogicTrick(enum.StrEnum):
     INITIATION_SITE_WITHOUT_BURST = "initiation site without burst"
     HERMIT_WITH_GLAIVE_WARP = "hermit with glaive warp"
     OLD_QUARRY_ROAD_BASECAMP_CRATE_DODGE = "old quarry road basecamp crate dodge"
+    Z_LAKE_SHOP_WITH_DOUBLE_JUMP_AND_BURST = "z's lake shop with double jump and burst"
     FERRY_BLOOMS = "ferry blooms"
 
 
@@ -241,6 +263,10 @@ class LogicTricks(OptionSet):
         [Intermediate] The falling crate in the old Quarry Road basecamp can be baited and dodged with a roll to the
         right, avoiding the need to complete the left side of the area.
 
+    - **Z's Lake Shop with Double Jump and Burst**
+        [Intermediate] Z's shop in Lake Elymere can be reached double jump and burst by slide jumping from the left
+        plaform, bursting upwards, then using a second jump. This avoids needing grapple or wall jump.
+
     - **Ferry Blooms**
         [Expert] Enables needing to ferry blooms significant distances across the map. Most routes start with breaking
         through the laser barrier in the Lower Chapel to the Cathedral Depths, then using the Paternost to get a bloom
@@ -265,6 +291,9 @@ class EchoWeaverOptions(PerGameCommonOptions):
     glide: Glide
     damage_multiplier: _DamageMultiplier
     progressive_glaive: _ProgressiveGlaive
+    shuffle_shop: _ShuffleShop
+    secrets_maps: _SecretsMaps
+    merged_maps: _MergedMaps
     additional_early_locations: _AdditionalEarlyLocations
     logic_tricks: LogicTricks
     output_plando: _OutputPlando

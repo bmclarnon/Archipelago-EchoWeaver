@@ -99,6 +99,22 @@ class Location(enum.StrEnum):
     NOVA_AT_Z = "Nova at Z"
     TETSA = "Tetsa"
 
+    # Z's shop
+    Z_ASSEMBLY_SHOP_1 = "Z's Assembly Shop Item 1"
+    Z_ASSEMBLY_SHOP_2 = "Z's Assembly Shop Item 2"
+    Z_SURFACE_SHOP_1 = "Z's Wash Shop Item 1"
+    Z_SURFACE_SHOP_2 = "Z's Wash Shop Item 2"
+    Z_LAKE_SHOP_1 = "Z's Lake Elymere Shop Item 1"
+    Z_LAKE_SHOP_2 = "Z's Lake Elymere Shop Item 2"
+    Z_CATHEDRAL_SHOP_1 = "Z's Cathedral Shop Item 1"
+    Z_CATHEDRAL_SHOP_2 = "Z's Cathedral Shop Item 2"
+    Z_CATHEDRAL_DEPTHS_SHOP_1 = "Z's Cathedral Depths Shop Item 1"
+    Z_CATHEDRAL_DEPTHS_SHOP_2 = "Z's Cathedral Depths Shop Item 2"
+    Z_SKY_SHOP_1 = "Z's Drifting Quarry Shop Item 1"
+    Z_SKY_SHOP_2 = "Z's Drifting Quarry Shop Item 2"
+    Z_SPILLWAYS_SHOP_1 = "Z's Spillways Shop Item 1"
+    Z_SPILLWAYS_SHOP_2 = "Z's Spillways Shop Item 2"
+
     # Randomizer-specific locations
     START_ROOM = "Start Room"
     SLIDE_TUTORIAL = "Slide Tutorial"
@@ -130,6 +146,16 @@ class Item(enum.StrEnum):
     VESTIGE = "Vestige of an Orator"
     DEWDROP = "Dewdrop of Enessa"
     CALCIFIED_ENTH = "Calcified Enth"
+
+    # Maps
+    ASSEMBLY_MAP = "Assembly Map"
+    SURFACE_MAP = "Wash Map"
+    LAKE_MAP = "Lake Elymere Map"
+    CATHEDRAL_MAP = "Cathedral Map"
+    CATHEDRAL_DEPTHS_MAP = "Cathedral Depths Map"
+    SKY_MAP = "Drifting Quarry Map"
+    SPILLWAYS_MAP = "Spillways Map"
+    MERGED_MAP = "Map of Provenance"
 
     # Randomizer-specific items
     SEED = "Seed"
@@ -215,6 +241,7 @@ class Region(enum.StrEnum):
     SPILLWAYS_ACCESS_3 = enum.auto()
     SPILLWAYS_ANCHOR_NODE = enum.auto()
     SPILLWAYS_CORPSE = enum.auto()
+    SPILLWAYS_Z = enum.auto()
     VESTRY = enum.auto()
     WASH_EAST = enum.auto()
     WASH_PLATEAU = enum.auto()

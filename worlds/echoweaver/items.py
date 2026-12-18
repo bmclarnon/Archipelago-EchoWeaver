@@ -40,6 +40,16 @@ _ITEM_NAME_TO_ID = {
     Item.DEWDROP: 42,
     Item.CALCIFIED_ENTH: 43,
 
+    # Maps.
+    Item.ASSEMBLY_MAP: 50,
+    Item.SURFACE_MAP: 51,
+    Item.LAKE_MAP: 52,
+    Item.CATHEDRAL_MAP: 53,
+    Item.CATHEDRAL_DEPTHS_MAP: 54,
+    Item.SKY_MAP: 55,
+    Item.SPILLWAYS_MAP: 56,
+    Item.MERGED_MAP: 57,
+
     # Randomizer-specific items.
     Item.SEED: 60,
 }
@@ -64,6 +74,16 @@ _ITEM_NAME_GROUPS = {
         Item.WALL_JUMP,
         Item.GRAPPLE,
     },
+    "Maps": {
+        Item.ASSEMBLY_MAP,
+        Item.SURFACE_MAP,
+        Item.LAKE_MAP,
+        Item.CATHEDRAL_MAP,
+        Item.CATHEDRAL_DEPTHS_MAP,
+        Item.SKY_MAP,
+        Item.SPILLWAYS_MAP,
+        Item.MERGED_MAP,
+    },
 }
 ITEM_NAME_GROUPS: dict[str, set[str]] = {k: {i.value for i in v} for k, v in _ITEM_NAME_GROUPS.items()}
 
@@ -85,6 +105,14 @@ _DEFAULT_ITEM_CLASSIFICATIONS: dict[str, ItemClassification] = {
     Item.VESTIGE: ItemClassification.useful,
     Item.DEWDROP: ItemClassification.useful,
     Item.CALCIFIED_ENTH: ItemClassification.filler,
+    Item.ASSEMBLY_MAP: ItemClassification.useful,
+    Item.SURFACE_MAP: ItemClassification.useful,
+    Item.LAKE_MAP: ItemClassification.useful,
+    Item.CATHEDRAL_MAP: ItemClassification.useful,
+    Item.CATHEDRAL_DEPTHS_MAP: ItemClassification.useful,
+    Item.SKY_MAP: ItemClassification.useful,
+    Item.SPILLWAYS_MAP: ItemClassification.useful,
+    Item.MERGED_MAP: ItemClassification.useful,
     Item.SEED: ItemClassification.progression,
 }
 
@@ -128,6 +156,19 @@ def create_all_items(world: EchoWeaverWorld) -> None:
             world.create_item(Item.RUPTURE),
             world.create_item(Item.REVELATION_OF_FOLDING),
         ]
+
+    if world.options.shuffle_shop.value:
+        count = 2 if world.options.secrets_maps.value else 1
+        if world.options.merged_maps.value:
+            itempool += [world.create_item(Item.MERGED_MAP) for _ in range(count)]
+        else:
+            itempool += [world.create_item(Item.ASSEMBLY_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.SURFACE_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.LAKE_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.CATHEDRAL_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.CATHEDRAL_DEPTHS_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.SKY_MAP) for _ in range(count)]
+            itempool += [world.create_item(Item.SPILLWAYS_MAP) for _ in range(count)]
 
     if world.options.glide:
         itempool.append(world.create_item(Item.GLIDE))

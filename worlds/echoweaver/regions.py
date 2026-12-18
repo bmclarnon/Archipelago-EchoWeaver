@@ -239,20 +239,24 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
         Region.SPILLWAYS_1: [
             Region.ACCESS_ELEVATOR_SHAFT_BOTTOM,
             Region.SPILLWAYS_2,
-            Region.SPILLWAYS_3,
             Region.SPILLWAYS_ACCESS_3,
+            Region.SPILLWAYS_Z,
         ],
         Region.SPILLWAYS_2: [
             Region.SPILLWAYS_3,
         ],
         Region.SPILLWAYS_3: [
-            Region.SPILLWAYS_1,
             Region.SPILLWAYS_4,
+            Region.SPILLWAYS_Z,
         ],
         Region.SPILLWAYS_4: [
             Region.SPILLWAYS_1,
             Region.SPILLWAYS_3,
             Region.SPILLWAYS_ANCHOR_NODE,
+        ],
+        Region.SPILLWAYS_Z: [
+            Region.SPILLWAYS_1,
+            Region.SPILLWAYS_3,
         ],
         Region.SPILLWAYS_ACCESS_1: [
             Region.ASSEMBLY,
