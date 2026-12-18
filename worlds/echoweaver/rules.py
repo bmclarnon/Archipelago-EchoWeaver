@@ -387,14 +387,15 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         (Region.OLD_QUARRY_ROAD_LOWER, Region.WASH_PLATEAU, _CAN_GLAIVE_WARP),
         (Region.OLD_QUARRY_ROAD_UPPER, Region.SKY_CORPSE, _CAN_GRAPPLE & _CAN_JUMP_HIGHER),
         (Region.PATERNOST, Region.CATHEDRAL_COURTYARD, True_()),
+        (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_GRAVE, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | _CAN_GLAIVE_WARP),
         (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_LOOP, True_()),
-        (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_LOOP_EXIT, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
-        (Region.PATERNOST, Region.CATHEDRAL_ENTRANCE_3, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.CATHEDRAL_DEPTHS_LOOP_EXIT, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | _CAN_GLAIVE_WARP),
+        (Region.PATERNOST, Region.CATHEDRAL_ENTRANCE_3, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | _CAN_GLAIVE_WARP),
         (Region.PATERNOST, Region.CATHEDRAL_MAIN, True_()),
         (Region.PATERNOST, Region.CATHEDRAL_UPPER, True_()),
-        (Region.PATERNOST, Region.FORGOTTEN_ANNEX, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.FORGOTTEN_ANNEX, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | _CAN_GLAIVE_WARP),
         (Region.PATERNOST, Region.LOWER_CHAPEL, _CAN_BURST & _CAN_BREAK_TIME),
-        (Region.PATERNOST, Region.PATERNOST_BOTTOM, _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+        (Region.PATERNOST, Region.PATERNOST_BOTTOM, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | _CAN_GLAIVE_WARP),
         (Region.PATERNOST, Region.PRISON_CELL_1, True_()),  # Fail repeatedly.
         (
             Region.PATERNOST_BOTTOM, Region.CATHEDRAL_DEPTHS_ANCHOR_NODE,
@@ -926,6 +927,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.PROTOTYPE_NODE,
             _CAN_BREAK_TIME & _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)
         ),
+        (Location.TOMB_OF_THE_TRAITOR, _CAN_GLAIVE_GRAPPLE | (_CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST))),
 
         # Remnant of a Weaver locations
         (

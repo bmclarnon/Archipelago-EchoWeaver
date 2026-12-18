@@ -67,6 +67,7 @@ _LOCATION_NAME_TO_ID = {
     Location.BELOW_DRIFTING_QUARRY_PLINTH: 0x130,
     Location.INITIATION_SITE_PLINTH: 0x131,
     Location.PROTOTYPE_NODE: 0x132,
+    Location.TOMB_OF_THE_TRAITOR: 0x133,
 
     # Remnant of a Weaver locations
     Location.RESERVOIR_ENTRANCE: 0x200,
@@ -175,6 +176,7 @@ _LOCATION_NAME_GROUPS = {
         Location.FORGOTTEN_ANNEX_SECRET,
         Location.NEAR_ANCHOR_NODE_MERCY,
         Location.NOVA_AT_Z,
+        Location.TOMB_OF_THE_TRAITOR,
     },
     "Cathedral of the Loom": {
         Location.CATHEDRAL_BALCONY,
@@ -330,6 +332,7 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         ],
         Region.CATHEDRAL_DEPTHS_GRAVE: [
             Location.CATHEDRAL_DEPTHS_GRAVE,
+            Location.TOMB_OF_THE_TRAITOR,
         ],
         Region.CATHEDRAL_DEPTHS_LOOP: [
             Location.CATHEDRAL_DEPTHS_DARK_ROOM,

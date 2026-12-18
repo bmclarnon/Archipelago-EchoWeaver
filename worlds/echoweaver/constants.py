@@ -56,6 +56,7 @@ class Location(enum.StrEnum):
     BELOW_DRIFTING_QUARRY_PLINTH = "Below Drifting Quarry Plinth"
     INITIATION_SITE_PLINTH = "Initiation Site Plinth"
     PROTOTYPE_NODE = "Prototype Node"
+    TOMB_OF_THE_TRAITOR = "Tomb of the Traitor"
 
     # Remnant of a Weaver locations
     RESERVOIR_ENTRANCE = "Reservoir Entrance"
