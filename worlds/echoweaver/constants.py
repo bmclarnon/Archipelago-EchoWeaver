@@ -109,6 +109,7 @@ class Item(enum.StrEnum):
     # Glaive abilities
     GLAIVE = "Glaive"
     RUPTURE = "Rupture"
+    PROGRESSIVE_GLAIVE = "Progressive Glaive"
 
     # Revelations
     REVELATION_OF_FOLDING = "Revelation of Folding"
