@@ -54,6 +54,7 @@ class EchoWeaverWorld(World):
     def generate_basic(self) -> None:
         self._keypads = puzzles.get_keypads(self.random)
         self._frequencies = puzzles.get_frequencies(self.random)
+        self._pumphouse_code = puzzles.get_pumphouse_code(self.random)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
         damage_multiplier = self.options.damage_multiplier.value or 0.5
@@ -61,6 +62,7 @@ class EchoWeaverWorld(World):
             "damageMultiplier": damage_multiplier,
             "keypads": self._keypads,
             "frequencies": self._frequencies,
+            "pumphouse": self._pumphouse_code,
         }
 
     def generate_output(self, output_directory: str) -> None:
