@@ -3,11 +3,13 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from BaseClasses import Item as APItem, ItemClassification
 
 from .constants import Item
+from .options import Goal
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
@@ -37,6 +39,9 @@ _ITEM_NAME_TO_ID = {
     Item.VESTIGE: 41,
     Item.DEWDROP: 42,
     Item.CALCIFIED_ENTH: 43,
+
+    # Randomizer-specific items.
+    Item.SEED: 60,
 }
 ITEM_NAME_TO_ID: dict[str, int] = {k.value: v for k, v in _ITEM_NAME_TO_ID.items()}
 
@@ -80,6 +85,7 @@ _DEFAULT_ITEM_CLASSIFICATIONS: dict[str, ItemClassification] = {
     Item.VESTIGE: ItemClassification.useful,
     Item.DEWDROP: ItemClassification.useful,
     Item.CALCIFIED_ENTH: ItemClassification.filler,
+    Item.SEED: ItemClassification.progression,
 }
 
 
@@ -125,6 +131,10 @@ def create_all_items(world: EchoWeaverWorld) -> None:
 
     if world.options.glide:
         itempool.append(world.create_item(Item.GLIDE))
+
+    if world.options.goal.value == Goal.option_seed_hunt:
+        seeds = math.ceil(world.options.seed_goal.value * (1 + world.options.extra_seeds.value / 100))
+        itempool += [world.create_item(Item.SEED) for _ in range(seeds)]
 
     unfilled_locations = len(world.multiworld.get_unfilled_locations(world.player))
     itempool += [world.create_filler() for _ in range(unfilled_locations - len(itempool))]

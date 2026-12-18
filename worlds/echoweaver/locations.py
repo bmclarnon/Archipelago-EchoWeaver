@@ -9,6 +9,7 @@ from BaseClasses import Location as APLocation
 
 from . import items
 from .constants import EventItem, EventLocation, Location, Region
+from .options import Goal
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
@@ -481,19 +482,31 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
 
 def _create_events(world: EchoWeaverWorld) -> None:
     """Adds all event locations and items to the multiworld."""
-    for region, location, name in [
+    events = [
         (Region.ASSEMBLY, EventLocation.MONITORING_AND_OBSERVATION_CONSOLE, EventItem.ASSEMBLY_ELEVATOR_CODE),
-        (Region.CATHEDRAL_DEPTHS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_MERCY, EventItem.ANCHOR_NODE_MERCY_BRIDGED),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE, EventItem.PUMPHOUSE_FIXED),
         (Region.LAKE_WEST, EventLocation.WEST_COMMS_RECORDING, EventItem.SPILLWAYS_ELEVATOR_CODE),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE_YELLOW_LORE, EventItem.PUMPHOUSE_PIPE1_CODE),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE_RED_LORE, EventItem.PUMPHOUSE_PIPE2_CODE),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE_GREEN_LORE, EventItem.PUMPHOUSE_PIPE3_CODE),
         (Region.LAKE_WEST, EventLocation.PUMPHOUSE_BLUE_LORE, EventItem.PUMPHOUSE_PIPE4_CODE),
-        (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
-        (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_VERA_BRIDGED),
-        (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),
-    ]:
+    ]
+    if world.options.goal.value in [Goal.option_break_the_cycle, Goal.option_better_with_friends]:
+        events.extend([
+            (
+                Region.CATHEDRAL_DEPTHS_ANCHOR_NODE,
+                EventLocation.ANCHOR_NODE_MERCY,
+                EventItem.ANCHOR_NODE_MERCY_BRIDGED,
+            ),
+            (Region.SKY, EventLocation.ANCHOR_NODE_JURAT, EventItem.ANCHOR_NODE_JURAT_BRIDGED),
+            (Region.SPILLWAYS_ANCHOR_NODE, EventLocation.ANCHOR_NODE_VERA, EventItem.ANCHOR_NODE_VERA_BRIDGED),
+            (Region.VIVARY, EventLocation.RELIC_DOOR, EventItem.VICTORY),
+        ])
+    elif world.options.goal.value == Goal.option_seed_hunt:
+        events.extend([
+            (Region.RESERVOIR, EventLocation.IVO, EventItem.VICTORY),
+        ])
+    for region, location, name in events:
         world.get_region(region).add_event(
             location, name, location_type=EchoWeaverLocation, item_type=items.EchoWeaverItem
         )
