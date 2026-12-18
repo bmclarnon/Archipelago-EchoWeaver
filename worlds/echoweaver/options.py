@@ -41,6 +41,11 @@ class _DamageMultiplier(Choice):
     option_ohko = 24
 
 
+class _ProgressiveGlaive(DefaultOnToggle):
+    """Makes the glaive progressive (Glaive -> Folding -> Rupture)."""
+    display_name = "Progressive Glaive"
+
+
 class _AdditionalEarlyLocations(DefaultOnToggle):
     """Adds new sphere 1 and 2 locations to increase early game variety.
 
@@ -236,6 +241,7 @@ class EchoWeaverOptions(PerGameCommonOptions):
     goal: Goal
     glide: Glide
     damage_multiplier: _DamageMultiplier
+    progressive_glaive: _ProgressiveGlaive
     additional_early_locations: _AdditionalEarlyLocations
     logic_tricks: LogicTricks
     output_plando: _OutputPlando

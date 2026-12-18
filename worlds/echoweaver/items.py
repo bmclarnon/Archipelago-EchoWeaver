@@ -16,6 +16,7 @@ _ITEM_NAME_TO_ID = {
     # Glaive abilities.
     Item.GLAIVE: 10,
     Item.RUPTURE: 11,
+    Item.PROGRESSIVE_GLAIVE: 12,
 
     # Revelations.
     Item.REVELATION_OF_FOLDING: 20,
@@ -44,6 +45,7 @@ _ITEM_NAME_GROUPS = {
         Item.GLAIVE,
         Item.RUPTURE,
         Item.REVELATION_OF_FOLDING,
+        Item.PROGRESSIVE_GLAIVE,
     },
     "Revelations": {
         Item.REVELATION_OF_FOLDING,
@@ -63,6 +65,7 @@ ITEM_NAME_GROUPS: dict[str, set[str]] = {k: {i.value for i in v} for k, v in _IT
 _DEFAULT_ITEM_CLASSIFICATIONS: dict[str, ItemClassification] = {
     Item.GLAIVE: ItemClassification.progression,
     Item.RUPTURE: ItemClassification.progression,
+    Item.PROGRESSIVE_GLAIVE: ItemClassification.progression,
     Item.REVELATION_OF_FOLDING: ItemClassification.progression,
     Item.REVELATION_OF_NEXUS: ItemClassification.progression,
     Item.REVELATION_OF_AMPLIFICATION: ItemClassification.progression,
@@ -99,9 +102,6 @@ def create_item(world: EchoWeaverWorld, name: str) -> EchoWeaverItem:
 def create_all_items(world: EchoWeaverWorld) -> None:
     """Adds all Echo Weaver items to the multiworld's itempool."""
     itempool: list[APItem] = [
-        world.create_item(Item.GLAIVE),
-        world.create_item(Item.RUPTURE),
-        world.create_item(Item.REVELATION_OF_FOLDING),
         world.create_item(Item.REVELATION_OF_NEXUS),
         world.create_item(Item.REVELATION_OF_AMPLIFICATION),
         world.create_item(Item.REVELATION_OF_TWIN_SIGHT),
@@ -114,6 +114,14 @@ def create_all_items(world: EchoWeaverWorld) -> None:
     itempool += [world.create_item(Item.REMNANT) for _ in range(20)]
     itempool += [world.create_item(Item.VESTIGE) for _ in range(12)]
     itempool += [world.create_item(Item.DEWDROP) for _ in range(4)]
+    if world.options.progressive_glaive.value:
+        itempool += [world.create_item(Item.PROGRESSIVE_GLAIVE) for _ in range(3)]
+    else:
+        itempool += [
+            world.create_item(Item.GLAIVE),
+            world.create_item(Item.RUPTURE),
+            world.create_item(Item.REVELATION_OF_FOLDING),
+        ]
 
     if world.options.glide:
         itempool.append(world.create_item(Item.GLIDE))

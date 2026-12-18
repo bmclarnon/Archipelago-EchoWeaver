@@ -51,17 +51,17 @@ def _CanFollowPath(
     )
 
 
-_HAS_GLAIVE = Has(Item.GLAIVE)
-_HAS_RUPTURE = Has(Item.RUPTURE)
-_HAS_FOLD = Has(Item.REVELATION_OF_FOLDING)
+_HAS_GLAIVE = Has(Item.GLAIVE) | Has(Item.PROGRESSIVE_GLAIVE)
+_HAS_RUPTURE = Has(Item.RUPTURE) | Has(Item.PROGRESSIVE_GLAIVE, 3)
+_HAS_FOLD = Has(Item.REVELATION_OF_FOLDING) | Has(Item.PROGRESSIVE_GLAIVE, 2)
 _HAS_OCEAN = Has(Item.REVELATION_OF_NEXUS)
 _HAS_THE_PATH = Has(Item.THE_PATH)
 _HAS_ASSEMBLY_ELEVATOR_CODE = Has(EventItem.ASSEMBLY_ELEVATOR_CODE)
 _HAS_SPILLWAYS_ELEVATOR_CODE = Has(EventItem.SPILLWAYS_ELEVATOR_CODE)
 
-_CAN_GLAIVE_GRAPPLE = HasAll(Item.GLAIVE, Item.GRAPPLE)
-_CAN_GLAIVE_WARP = HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING)
-_CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE)
+_CAN_GLAIVE_GRAPPLE = _HAS_GLAIVE & Has(Item.GRAPPLE)
+_CAN_GLAIVE_WARP = HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING) | Has(Item.PROGRESSIVE_GLAIVE, 2)
+_CAN_RUPTURE = HasAll(Item.GLAIVE, Item.RUPTURE) | Has(Item.PROGRESSIVE_GLAIVE, 3)
 _CAN_BREAK_TIME = Has(Item.REVELATION_OF_UNBINDING)
 
 _CAN_BURST = Has(Item.REVELATION_OF_AMPLIFICATION)
@@ -120,7 +120,7 @@ class CanTakeDamage(Rule["EchoWeaverWorld"], game="Echo Weaver"):
         @override
         def _evaluate(self, state: CollectionState) -> bool:
             actual_damage = self.damage
-            if not state.has(Item.GLAIVE, self.player):
+            if not state.has(Item.GLAIVE, self.player) and not state.has(Item.PROGRESSIVE_GLAIVE, self.player):
                 actual_damage *= 2
             max_health = 6 + state.count(Item.REMNANT, self.player) / 4
             if state.has(Item.REVELATION_OF_AMPLIFICATION, self.player):
@@ -131,6 +131,7 @@ class CanTakeDamage(Rule["EchoWeaverWorld"], game="Echo Weaver"):
         def item_dependencies(self) -> dict[str, set[int]]:
             return {
                 Item.GLAIVE: {id(self)},
+                Item.PROGRESSIVE_GLAIVE: {id(self)},
                 Item.REMNANT: {id(self)},
                 Item.REVELATION_OF_AMPLIFICATION: {id(self)},
             }

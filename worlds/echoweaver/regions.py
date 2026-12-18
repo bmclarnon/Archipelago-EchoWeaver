@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from BaseClasses import Region as APRegion
-from rule_builder.rules import CanReachRegion, HasAll
+from rule_builder.rules import CanReachRegion, Has, HasAll
 
 from .constants import GetEntranceName, Item, Region
 
@@ -326,14 +326,17 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
         world.get_region(r).connect(
             world.get_region(r.oceanless()),
             f"{r} sync point",
-            HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING),
+            HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING) | Has(Item.PROGRESSIVE_GLAIVE, 2),
         )
 
     # Ivo's shortcuts also allow moving back to the oceanless region, but it only really matters for Central Comms.
     world.get_region(Region.LAKE_CENTRAL).connect(
         world.get_region(Region.LAKE_CENTRAL.oceanless()),
         f"{Region.LAKE_CENTRAL} ivo warp",
-        HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING) & CanReachRegion(Region.RESERVOIR)
+        CanReachRegion(Region.RESERVOIR) & (
+            HasAll(Item.GLAIVE, Item.REVELATION_OF_FOLDING) |
+            Has(Item.PROGRESSIVE_GLAIVE, 2)
+        )
     )
 
     # The origin region connects to the Assembly.

@@ -23,6 +23,17 @@ class TestCanTakeDamage(EchoWeaverTestBase):
         self.assertFalse(CanTakeDamage(6).resolve(self.world)(self.multiworld.state))
         self.assertFalse(CanTakeDamage(7).resolve(self.world)(self.multiworld.state))
 
+    def test_with_progressive_glaive(self) -> None:
+        self.multiworld.state.add_item(Item.PROGRESSIVE_GLAIVE, self.player)
+
+        self.assertTrue(CanTakeDamage(1).resolve(self.world)(self.multiworld.state))
+        self.assertTrue(CanTakeDamage(2).resolve(self.world)(self.multiworld.state))
+        self.assertTrue(CanTakeDamage(3).resolve(self.world)(self.multiworld.state))
+        self.assertTrue(CanTakeDamage(4).resolve(self.world)(self.multiworld.state))
+        self.assertTrue(CanTakeDamage(5).resolve(self.world)(self.multiworld.state))
+        self.assertFalse(CanTakeDamage(6).resolve(self.world)(self.multiworld.state))
+        self.assertFalse(CanTakeDamage(7).resolve(self.world)(self.multiworld.state))
+
     def test_with_remnants(self) -> None:
         self.multiworld.state.add_item(Item.REMNANT, self.player, count=10)
 

@@ -12,6 +12,7 @@ from ..options import LogicTrick
 
 class LocationRulesTest(EchoWeaverTestBase):
     run_default_tests = False
+    options = {"progressive_glaive": "off"}
 
     @override
     def assertAccessDependency(
