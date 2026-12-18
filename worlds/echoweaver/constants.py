@@ -131,11 +131,15 @@ class Item(enum.StrEnum):
     DEWDROP = "Dewdrop of Enessa"
     CALCIFIED_ENTH = "Calcified Enth"
 
+    # Randomizer-specific items
+    SEED = "Seed"
+
 
 class EventLocation(enum.StrEnum):
     ANCHOR_NODE_JURAT = "Anchor Node Jurat"
     ANCHOR_NODE_MERCY = "Anchor Node Mercy"
     ANCHOR_NODE_VERA = "Anchor Node Vera"
+    IVO = "Ivo"
     MONITORING_AND_OBSERVATION_CONSOLE = "Monitoring & Observation Console"
     PUMPHOUSE = "Pumphouse"
     PUMPHOUSE_YELLOW_LORE = "Pumphouse Yellow Pipe Lore"

@@ -1235,12 +1235,6 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (Location.TETSA, _CAN_GLAIVE_WARP | (_HAS_GLAIVE & _HAS_OCEAN)),
 
         # Event Locations
-        (
-            EventLocation.ANCHOR_NODE_JURAT,
-            _HAS_OCEAN & _CAN_BREAK_TIME & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GRAPPLE)
-        ),
-        (EventLocation.ANCHOR_NODE_MERCY, _CAN_BREAK_TIME & _HAS_OCEAN),
-        (EventLocation.ANCHOR_NODE_VERA, _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_JUMP_HIGHER & _CAN_LIGHT_GLAIVE),
         (EventLocation.MONITORING_AND_OBSERVATION_CONSOLE, True_()),
         (
             EventLocation.PUMPHOUSE,
@@ -1278,22 +1272,40 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP) |
             (_CAN_BREAK_TIME & _CAN_BURST)
         ),
-        (
-            EventLocation.RELIC_DOOR,
-            HasAll(
-                EventItem.PUMPHOUSE_FIXED,
-                EventItem.ANCHOR_NODE_JURAT_BRIDGED,
-                EventItem.ANCHOR_NODE_MERCY_BRIDGED,
-                EventItem.ANCHOR_NODE_VERA_BRIDGED,
-            ) & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
-            Filtered(
-                # Completing Vos's quests require Rupture, and Ocean allows reaching Tetsa and the Hermit quickly.
-                _HAS_RUPTURE & _HAS_OCEAN,
-                options=[OptionFilter(options.Goal, options.Goal.option_better_with_friends)],
-                filtered_resolution=True,
-            )
-        ),
     ]
+    if world.options.goal.value in [options.Goal.option_break_the_cycle, options.Goal.option_better_with_friends]:
+        rules.extend([
+            (
+                EventLocation.ANCHOR_NODE_JURAT,
+                _HAS_OCEAN & _CAN_BREAK_TIME & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GRAPPLE)
+            ),
+            (EventLocation.ANCHOR_NODE_MERCY, _CAN_BREAK_TIME & _HAS_OCEAN),
+            (EventLocation.ANCHOR_NODE_VERA, _HAS_OCEAN & _CAN_BREAK_TIME & _CAN_JUMP_HIGHER & _CAN_LIGHT_GLAIVE),
+            (
+                EventLocation.RELIC_DOOR,
+                HasAll(
+                    EventItem.PUMPHOUSE_FIXED,
+                    EventItem.ANCHOR_NODE_JURAT_BRIDGED,
+                    EventItem.ANCHOR_NODE_MERCY_BRIDGED,
+                    EventItem.ANCHOR_NODE_VERA_BRIDGED,
+                ) & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
+                Filtered(
+                    # Completing Vos's quests require Rupture, and Ocean allows reaching Tetsa and the Hermit quickly.
+                    _HAS_RUPTURE & _HAS_OCEAN,
+                    options=[OptionFilter(options.Goal, options.Goal.option_better_with_friends)],
+                    filtered_resolution=True,
+                )
+            ),
+        ])
+    elif world.options.goal.value == options.Goal.option_seed_hunt:
+        rules.extend([
+            (
+                EventLocation.IVO,
+                # Double jump only is possible but *very* difficult.
+                (_CAN_BURST | _CAN_GRAPPLE | _CAN_GLAIVE_WARP) &
+                Has(Item.SEED, world.options.seed_goal.value)
+            )
+        ])
     if world.options.additional_early_locations.value:
         rules.extend([
             (Location.START_ROOM, True_()),

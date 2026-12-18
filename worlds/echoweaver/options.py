@@ -5,7 +5,7 @@ import dataclasses
 import enum
 from typing import Any
 
-from Options import Choice, DefaultOnToggle, OptionGroup, OptionSet, PerGameCommonOptions, Toggle, Visibility
+from Options import Choice, DefaultOnToggle, OptionGroup, OptionSet, PerGameCommonOptions, Range, Toggle, Visibility
 
 OPTION_GROUPS: list[OptionGroup] = []
 
@@ -17,12 +17,33 @@ class Goal(Choice):
 
     - **Break the Cycle**: Reach the Relic Door and end the time loop.
     - **Better with Friends**: Reach the Relic Door *and* complete all NPC quests.
+    - **Seed Hunt**: Collect seeds and return them to Ivo.
     """
     display_name = "Goal"
     rich_text_doc = True
     default = 1
     option_break_the_cycle = 1
     option_better_with_friends = 2
+    option_seed_hunt = 3
+
+
+class _SeedGoal(Range):
+    """Required number of seeds required to complete the Seed Hunt."""
+    display_name = "Required Seeds"
+    range_start = 1
+    range_end = 50
+    default = 20
+
+
+class _ExtraSeeds(Range):
+    """Percentage of additional seeds in the pool.
+
+    The total number of seeds (`goal * (100 + extra)/100`) should not exceed 50.
+    """
+    display_name = "Percentage of Extra Seeds"
+    range_start = 0
+    range_end = 100
+    default = 50
 
 
 class Glide(Toggle):
@@ -239,6 +260,8 @@ class _OutputPlando(Toggle):
 @dataclasses.dataclass
 class EchoWeaverOptions(PerGameCommonOptions):
     goal: Goal
+    seed_goal: _SeedGoal
+    extra_seeds: _ExtraSeeds
     glide: Glide
     damage_multiplier: _DamageMultiplier
     progressive_glaive: _ProgressiveGlaive
