@@ -183,7 +183,10 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             Region.ASSEMBLY, Region.ASSEMBLY_GATE,
             lambda oceanless: _HAS_GLAIVE & (_CanJumpHigher(oceanless) | _CAN_GLAIVE_WARP)
         ),
-        (Region.ASSEMBLY, Region.CATHEDRAL_BACK, _CAN_RUPTURE),
+        (
+            Region.ASSEMBLY, Region.CATHEDRAL_BACK,
+            _CAN_RUPTURE & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & (_CAN_WALL_JUMP | _CAN_GLAIVE_WARP)))
+        ),
         (Region.ASSEMBLY, Region.LAKE_WEST, _CAN_GLAIVE_WARP),
         (Region.ASSEMBLY, Region.OCEAN, _HasOcean),
         (Region.ASSEMBLY, Region.PROTOTYPE_NODE_LOWER, _HAS_GLAIVE),
@@ -502,17 +505,17 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         ),
         (Region.SPILLWAYS_1, Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, True_()),
         (Region.SPILLWAYS_1, Region.SPILLWAYS_2, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP)),
-        (Region.SPILLWAYS_1, Region.SPILLWAYS_3, _CAN_RUPTURE),
+        (Region.SPILLWAYS_1, Region.SPILLWAYS_Z, _CAN_RUPTURE),
         (Region.SPILLWAYS_1, Region.SPILLWAYS_ACCESS_3, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
         (Region.SPILLWAYS_2, Region.SPILLWAYS_3, _CAN_GRAPPLE),
-        (
-            Region.SPILLWAYS_3, Region.SPILLWAYS_1,
-            _CAN_RUPTURE & (_CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_BURST))
-        ),
         (Region.SPILLWAYS_3, Region.SPILLWAYS_4, _HAS_GLAIVE & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GRAPPLE)),
         (
             Region.SPILLWAYS_4, Region.SPILLWAYS_1,
             _CAN_RUPTURE & _CAN_LIGHT_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GRAPPLE)
+        ),
+        (
+            Region.SPILLWAYS_3, Region.SPILLWAYS_Z,
+            _CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_BURST)
         ),
         (
             Region.SPILLWAYS_4, Region.SPILLWAYS_3,
@@ -545,6 +548,8 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             Region.SPILLWAYS_CORPSE, Region.SPILLWAYS_ANCHOR_NODE,
             _CAN_JUMP_HIGHER | Filtered(_CAN_WALL_JUMP, options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
         ),
+        (Region.SPILLWAYS_Z, Region.SPILLWAYS_1, _CAN_RUPTURE),
+        (Region.SPILLWAYS_Z, Region.SPILLWAYS_3, True_()),
         (Region.VESTRY, Region.LAKE_EAST, True_()),
         (Region.VESTRY, Region.REFUGE, True_()),
         (Region.WASH_EAST, Region.CATHEDRAL_COURTYARD, _CanJumpHigher),
@@ -1305,6 +1310,61 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 (_CAN_BURST | _CAN_GRAPPLE | _CAN_GLAIVE_WARP) &
                 Has(Item.SEED, world.options.seed_goal.value)
             )
+        ])
+    if world.options.shuffle_shop.value:
+        rules.extend([
+            (Location.Z_ASSEMBLY_SHOP_1, _HAS_GLAIVE | (_CAN_BURST & _CAN_BREAK_TIME)),
+            (Location.Z_ASSEMBLY_SHOP_2, CanReachLocation(Location.Z_ASSEMBLY_SHOP_1)),
+            (Location.Z_SURFACE_SHOP_1, _CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE),
+            (Location.Z_SURFACE_SHOP_2, CanReachLocation(Location.Z_SURFACE_SHOP_1)),
+            (
+                Location.Z_LAKE_SHOP_1,
+                _CAN_GRAPPLE |
+                (_CAN_WALL_JUMP & (_CAN_DOUBLE_JUMP | _CAN_BURST)) |
+                (_CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST)) |
+                Filtered(
+                    _CAN_DOUBLE_JUMP & _CAN_BURST,
+                    options=[_Trick(LogicTrick.Z_LAKE_SHOP_WITH_DOUBLE_JUMP_AND_BURST)],
+                )
+            ),
+            (Location.Z_LAKE_SHOP_2, CanReachLocation(Location.Z_LAKE_SHOP_1)),
+            (
+                Location.Z_CATHEDRAL_SHOP_1,
+                (_CAN_JUMP_HIGHER_OR_OCEAN & _HAS_GLAIVE) |
+                (
+                    _CAN_BREAK_TIME & _CAN_BURST & (
+                        _HAS_OCEAN |
+                        Filtered(
+                            _CAN_FERRY_BLOOM_TO_PATERNOST & _CAN_DOUBLE_JUMP,
+                            options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+                        )
+                    )
+                )
+            ),
+            (Location.Z_CATHEDRAL_SHOP_2, CanReachLocation(Location.Z_CATHEDRAL_SHOP_1)),
+            (Location.Z_CATHEDRAL_DEPTHS_SHOP_1, _CAN_BURST & _CAN_BREAK_TIME & _CAN_GLAIVE_WARP),
+            (Location.Z_CATHEDRAL_DEPTHS_SHOP_2, CanReachLocation(Location.Z_CATHEDRAL_DEPTHS_SHOP_1)),
+            (
+                Location.Z_SKY_SHOP_1,
+                (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE & (
+                    # Solve the glaive warp puzzle just outside Z's shop.
+                    _CAN_GLAIVE_WARP |
+                    # Enter Z's shop from above.
+                    (_CAN_GLAIVE_GRAPPLE & (_CAN_WALL_JUMP | _CAN_BURST))
+                )) |
+                Filtered(
+                    _CAN_GRAPPLE & _CAN_GLAIVE_WARP,
+                    options=[_Trick(LogicTrick.SKY_TO_WINDMILL_103_GLAIVE_WARP_EXPERT)],
+                )
+            ),
+            (Location.Z_SKY_SHOP_2, CanReachLocation(Location.Z_SKY_SHOP_1)),
+            (
+                Location.Z_SPILLWAYS_SHOP_1,
+                # Normal path.
+                _CAN_JUMP_HIGHER |
+                # Throw the glaive in and warp to it from the upper spillways.
+                (_CAN_GLAIVE_WARP & _CAN_RUPTURE & _CAN_WALL_JUMP)),
+            (Location.Z_SPILLWAYS_SHOP_2, CanReachLocation(Location.Z_SPILLWAYS_SHOP_1)),
         ])
     if world.options.additional_early_locations.value:
         rules.extend([

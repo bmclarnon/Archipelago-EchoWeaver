@@ -2114,3 +2114,121 @@ class LocationRulesTest(EchoWeaverTestBase):
             only_check_listed=True,
             sweep_for_advancements=True,
         )
+
+    def test_z_assembly_shop(self) -> None:
+        self.assertAccessDependency(
+            [Location.Z_ASSEMBLY_SHOP_1, Location.Z_ASSEMBLY_SHOP_2],
+            [
+                [Item.GLAIVE],
+                [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
+            ],
+            only_check_listed=True,
+        )
+
+    def test_z_surface_shop(self) -> None:
+        self.assertAccessDependency(
+            [Location.Z_SURFACE_SHOP_1, Location.Z_SURFACE_SHOP_2],
+            [
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.WALL_JUMP],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.REVELATION_OF_AMPLIFICATION],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.GLAIVE, Item.GRAPPLE],
+                [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING, Item.DOUBLE_JUMP, Item.THE_PATH],
+            ],
+            only_check_listed=True,
+        )
+
+    def test_z_lake_shop(self) -> None:
+        possible_items = [
+            [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.GRAPPLE],
+            [Item.REVELATION_OF_NEXUS, Item.WALL_JUMP, Item.REVELATION_OF_AMPLIFICATION],
+            [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.DOUBLE_JUMP],
+            [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.REVELATION_OF_AMPLIFICATION],
+        ]
+        self.assertAccessDependency(
+            [Location.Z_LAKE_SHOP_1, Location.Z_LAKE_SHOP_2],
+            possible_items,
+            only_check_listed=True,
+        )
+
+        with self.withTricks(LogicTrick.Z_LAKE_SHOP_WITH_DOUBLE_JUMP_AND_BURST):
+            self.assertAccessDependency(
+                [Location.Z_LAKE_SHOP_1, Location.Z_LAKE_SHOP_2],
+                possible_items + [
+                    [Item.REVELATION_OF_NEXUS, Item.DOUBLE_JUMP, Item.REVELATION_OF_AMPLIFICATION],
+                ],
+                only_check_listed=True,
+            )
+
+    def test_z_cathedral_shop(self) -> None:
+        possible_items = [
+            [Item.GLAIVE, Item.RUPTURE, Item.REVELATION_OF_AMPLIFICATION],
+            [Item.GLAIVE, Item.RUPTURE, Item.GRAPPLE],
+            [Item.GLAIVE, Item.RUPTURE, Item.DOUBLE_JUMP, Item.WALL_JUMP],
+            # Glaiveless.
+            [
+                Item.REVELATION_OF_NEXUS,
+                Item.REVELATION_OF_AMPLIFICATION,
+                Item.REVELATION_OF_UNBINDING,
+                Item.DOUBLE_JUMP,
+                Item.THE_PATH,
+            ],
+        ]
+        self.assertAccessDependency(
+            [Location.Z_CATHEDRAL_SHOP_1, Location.Z_CATHEDRAL_SHOP_2],
+            possible_items,
+            only_check_listed=True,
+        )
+
+        with self.withTricks(LogicTrick.FERRY_BLOOMS):
+            possible_items[3].remove(Item.REVELATION_OF_NEXUS)
+            self.assertAccessDependency(
+                [Location.Z_CATHEDRAL_SHOP_1, Location.Z_CATHEDRAL_SHOP_2],
+                possible_items,
+                only_check_listed=True,
+            )
+
+    def test_z_cathedral_depths_shop(self) -> None:
+        self.assertAccessDependency(
+            [Location.Z_CATHEDRAL_DEPTHS_SHOP_1, Location.Z_CATHEDRAL_DEPTHS_SHOP_2],
+            [
+                [
+                    Item.REVELATION_OF_AMPLIFICATION,
+                    Item.REVELATION_OF_UNBINDING,
+                    Item.GLAIVE,
+                    Item.REVELATION_OF_FOLDING,
+                ],
+            ],
+            only_check_listed=True,
+        )
+
+    def test_z_sky_shop(self) -> None:
+        possible_items = [
+            [Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_FOLDING],
+            [Item.REVELATION_OF_NEXUS, Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.WALL_JUMP],
+            [Item.REVELATION_OF_NEXUS, Item.DOUBLE_JUMP, Item.GRAPPLE, Item.GLAIVE, Item.REVELATION_OF_AMPLIFICATION],
+        ]
+        self.assertAccessDependency(
+            [Location.Z_SKY_SHOP_1, Location.Z_SKY_SHOP_2],
+            possible_items,
+            only_check_listed=True,
+        )
+
+        with self.withTricks(LogicTrick.SKY_TO_WINDMILL_103_GLAIVE_WARP_EXPERT):
+            possible_items[0].remove(Item.DOUBLE_JUMP)
+            self.assertAccessDependency(
+                [Location.Z_SKY_SHOP_1, Location.Z_SKY_SHOP_2],
+                possible_items,
+                only_check_listed=True,
+            )
+
+    def test_z_spillways_shop(self) -> None:
+        self.assertAccessDependency(
+            [Location.Z_SPILLWAYS_SHOP_1, Location.Z_SPILLWAYS_SHOP_2],
+            [
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.RUPTURE, Item.DOUBLE_JUMP],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.RUPTURE, Item.REVELATION_OF_AMPLIFICATION],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.RUPTURE, Item.GRAPPLE],
+                [Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.RUPTURE, Item.WALL_JUMP],
+            ],
+            only_check_listed=True,
+        )

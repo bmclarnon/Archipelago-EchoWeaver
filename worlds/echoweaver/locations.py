@@ -110,6 +110,22 @@ _LOCATION_NAME_TO_ID = {
     Location.NOVA_AT_Z: 0x402,
     Location.TETSA: 0x403,
 
+    # Z's shop
+    Location.Z_ASSEMBLY_SHOP_1: 0x500,
+    Location.Z_ASSEMBLY_SHOP_2: 0x501,
+    Location.Z_SURFACE_SHOP_1: 0x502,
+    Location.Z_SURFACE_SHOP_2: 0x503,
+    Location.Z_LAKE_SHOP_1: 0x504,
+    Location.Z_LAKE_SHOP_2: 0x505,
+    Location.Z_CATHEDRAL_SHOP_1: 0x506,
+    Location.Z_CATHEDRAL_SHOP_2: 0x507,
+    Location.Z_CATHEDRAL_DEPTHS_SHOP_1: 0x508,
+    Location.Z_CATHEDRAL_DEPTHS_SHOP_2: 0x509,
+    Location.Z_SKY_SHOP_1: 0x50a,
+    Location.Z_SKY_SHOP_2: 0x50b,
+    Location.Z_SPILLWAYS_SHOP_1: 0x50c,
+    Location.Z_SPILLWAYS_SHOP_2: 0x50d,
+
     # Randomizer-specific locations
     Location.START_ROOM: 0x600,
     Location.SLIDE_TUTORIAL: 0x601,
@@ -256,6 +272,22 @@ _LOCATION_NAME_GROUPS = {
         Location.TOWN_HERMIT,
         Location.VOS,
     },
+    "Z's Shop": {
+        Location.Z_ASSEMBLY_SHOP_1,
+        Location.Z_ASSEMBLY_SHOP_2,
+        Location.Z_SURFACE_SHOP_1,
+        Location.Z_SURFACE_SHOP_2,
+        Location.Z_LAKE_SHOP_1,
+        Location.Z_LAKE_SHOP_2,
+        Location.Z_CATHEDRAL_SHOP_1,
+        Location.Z_CATHEDRAL_SHOP_2,
+        Location.Z_CATHEDRAL_DEPTHS_SHOP_1,
+        Location.Z_CATHEDRAL_DEPTHS_SHOP_2,
+        Location.Z_SKY_SHOP_1,
+        Location.Z_SKY_SHOP_2,
+        Location.Z_SPILLWAYS_SHOP_1,
+        Location.Z_SPILLWAYS_SHOP_2,
+    }
 }
 LOCATION_NAME_GROUPS = {k: {loc.value for loc in v} for k, v in _LOCATION_NAME_GROUPS.items()}
 
@@ -470,6 +502,35 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.DRIFTING_QUARRY_PLINTH,
         ],
     }
+    if world.options.shuffle_shop.value:
+        mapping[Region.ASSEMBLY].extend([
+            Location.Z_ASSEMBLY_SHOP_1,
+            Location.Z_ASSEMBLY_SHOP_2,
+        ])
+        mapping[Region.REFUGE].extend([
+            Location.Z_SURFACE_SHOP_1,
+            Location.Z_SURFACE_SHOP_2,
+        ])
+        mapping[Region.LAKE_WEST].extend([
+            Location.Z_LAKE_SHOP_1,
+            Location.Z_LAKE_SHOP_2,
+        ])
+        mapping.setdefault(Region.CATHEDRAL_BACK, []).extend([
+            Location.Z_CATHEDRAL_SHOP_1,
+            Location.Z_CATHEDRAL_SHOP_2,
+        ])
+        mapping[Region.FORGOTTEN_ANNEX].extend([
+            Location.Z_CATHEDRAL_DEPTHS_SHOP_1,
+            Location.Z_CATHEDRAL_DEPTHS_SHOP_2,
+        ])
+        mapping[Region.SKY].extend([
+            Location.Z_SKY_SHOP_1,
+            Location.Z_SKY_SHOP_2,
+        ])
+        mapping.setdefault(Region.SPILLWAYS_Z, []).extend([
+            Location.Z_SPILLWAYS_SHOP_1,
+            Location.Z_SPILLWAYS_SHOP_2,
+        ])
     if world.options.additional_early_locations.value:
         mapping[Region.ASSEMBLY].extend([
             Location.START_ROOM,
