@@ -71,7 +71,7 @@ class Location(enum.StrEnum):
     SPILLWAYS_REMNANT_ROOM = "Spillways Remnant Room"
     SPILLWAYS_CLOSET = "Spillways Closet"
     MONITORING_AND_OBSERVATION = "Monitoring & Observation"
-    ADVANCED_RESEARCH = "Advanced Research"
+    ADVANCED_RESEARCH_SECRET = "Advanced Research Secret"
     PROTOTYPE_NODE_CRATES = "Prototype Node Crates"
     CENTRAL_CATHEDRAL_SECRET = "Central Cathedral Secret"
     OLD_QUARRY_ROAD_BASECAMP = "Old Quarry Road Basecamp"
@@ -98,6 +98,11 @@ class Location(enum.StrEnum):
     VOS = "Vos"
     NOVA_AT_Z = "Nova at Z"
     TETSA = "Tetsa"
+
+    # Randomizer-specific locations
+    START_ROOM = "Start Room"
+    SLIDE_TUTORIAL = "Slide Tutorial"
+    ADVANCED_RESEARCH_LOOP = "Advanced Research Loop"
 
 
 class Item(enum.StrEnum):

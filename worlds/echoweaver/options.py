@@ -5,7 +5,7 @@ import dataclasses
 import enum
 from typing import Any
 
-from Options import Choice, PerGameCommonOptions, OptionGroup, OptionSet, Toggle, Visibility
+from Options import Choice, DefaultOnToggle, OptionGroup, OptionSet, PerGameCommonOptions, Toggle, Visibility
 
 OPTION_GROUPS: list[OptionGroup] = []
 
@@ -39,6 +39,13 @@ class _DamageMultiplier(Choice):
     option_double = 2
     option_quadruple = 4
     option_ohko = 24
+
+
+class _AdditionalEarlyLocations(DefaultOnToggle):
+    """Adds new sphere 1 and 2 locations to increase early game variety.
+
+    Fill errors are more likely if this option is disabled."""
+    display_name = "Additional Early Locations"
 
 
 class LogicTrick(enum.StrEnum):
@@ -229,5 +236,6 @@ class EchoWeaverOptions(PerGameCommonOptions):
     goal: Goal
     glide: Glide
     damage_multiplier: _DamageMultiplier
+    additional_early_locations: _AdditionalEarlyLocations
     logic_tricks: LogicTricks
     output_plando: _OutputPlando
