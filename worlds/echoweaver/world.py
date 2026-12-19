@@ -58,12 +58,15 @@ class EchoWeaverWorld(World):
 
     def fill_slot_data(self) -> Mapping[str, Any]:
         damage_multiplier = self.options.damage_multiplier.value or 0.5
-        return self.options.as_dict("goal") | {
+        slot_data = self.options.as_dict("goal") | {
             "damageMultiplier": damage_multiplier,
             "keypads": self._keypads,
             "frequencies": self._frequencies,
             "pumphouse": self._pumphouse_code,
         }
+        if self.options.goal.value == echoweaver_options.Goal.option_seed_hunt:
+            slot_data["seedHuntGoal"] = self.options.seed_goal.value
+        return slot_data
 
     def generate_output(self, output_directory: str) -> None:
         if self.multiworld.players == 1 and self.options.output_plando:
