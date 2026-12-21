@@ -8,7 +8,7 @@ from typing import Any
 
 from worlds.AutoWorld import World
 
-from . import items, locations, regions, puzzles, rules, web_world
+from . import constants, items, locations, regions, puzzles, rules, web_world
 from . import options as echoweaver_options
 
 
@@ -34,6 +34,9 @@ class EchoWeaverWorld(World):
         if "all" in self.options.logic_tricks:
             for trick in echoweaver_options.LogicTrick:
                 self.options.logic_tricks.value.add(trick)
+
+        # Seed Hunt seeds should always be local.
+        self.options.local_items.value.add(constants.Item.SEED)
 
     def create_regions(self) -> None:
         regions.create_and_connect_regions(self)
