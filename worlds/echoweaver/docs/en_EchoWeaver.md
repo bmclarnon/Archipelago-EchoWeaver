@@ -13,7 +13,7 @@ Orator, Dewdrops of Enessa, and Calcified Enth) and abilities (double jump,
 wall jump, the glaive, etc.).
 
 - Items can be found at collectable locations: freestanding items, NPC quest
-  rewards, and Plinth rewards. No items are located within rifts.
+  rewards, Z's shop, and Plinth rewards. No items are located within rifts.
 - Abilities are unlocked via collectables, not player knowledge. For example,
   the glaive cannot used until the corresponding ability has been found.
 - Keypad buttons are blank until The Path has been found. Keypad solutions are
@@ -26,6 +26,10 @@ By default, the goal is to reach the Relic Door and break the cycle.
 Optionally, the goal can be set to additionally complete all NPC quests in the
 final cycle, satisfying the requirments for the "Better with Friends"
 achievement.
+
+With the Seed Hunt goal, instead of breaking the cycle the player needs to find
+multiple seed collectables and return them in to Ivo. All seeds are placed
+locally.
 
 ## Where is the options page?
 
