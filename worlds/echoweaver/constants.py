@@ -250,6 +250,17 @@ class Region(enum.StrEnum):
     WINDMILL_103 = enum.auto()
     VIVARY = enum.auto()
 
+    # Regions for tracking access with the FERRY_BLOOMS trick. Instead of representing all regions, which would
+    # significantly increase region count, we model the starts and ends of warps and other key locations (Paternost,
+    # Refuge, etc.). These regions are always defined, but will only be reachable if the FERRY_BLOOMS trick is enabled.
+    FB_CATHEDRAL_BACK = enum.auto()
+    FB_CATHEDRAL_UPPER = enum.auto()
+    FB_LOCKER_5 = enum.auto()
+    FB_PATERNOST = enum.auto()
+    FB_PRISON_CELL_2 = enum.auto()
+    FB_REFUGE = enum.auto()
+    FB_START_ROOM_BOOK = enum.auto()
+
     def oceanless(self) -> str:
         """Returns the "oceanless" name for this region.
 
