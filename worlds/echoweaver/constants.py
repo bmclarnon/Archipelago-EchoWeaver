@@ -1,6 +1,7 @@
 """Constants used by multiple files."""
 
 import enum
+from collections.abc import Callable
 
 
 class Location(enum.StrEnum):
@@ -197,6 +198,7 @@ class Region(enum.StrEnum):
     ACCESS_ELEVATOR_TOP = enum.auto()
     ADVANCED_RESEARCH = enum.auto()
     ASSEMBLY = enum.auto()
+    ASSEMBLY_BOOK = enum.auto()
     ASSEMBLY_GATE = enum.auto()
     CATHEDRAL_BACK = enum.auto()
     CATHEDRAL_COURTYARD = enum.auto()
@@ -213,6 +215,8 @@ class Region(enum.StrEnum):
     CATHEDRAL_UPPER = enum.auto()
     CATHEDRAL_UPPER_BACK = enum.auto()
     FORGOTTEN_ANNEX = enum.auto()
+    FORGOTTEN_ANNEX_BOOK = enum.auto()
+    INITIATION_SITE = enum.auto()
     LAKE_CENTRAL = enum.auto()
     LAKE_EAST = enum.auto()
     LAKE_EAST_TUNNEL = enum.auto()
@@ -247,19 +251,10 @@ class Region(enum.StrEnum):
     WASH_EAST = enum.auto()
     WASH_PLATEAU = enum.auto()
     WASH_WEST = enum.auto()
+    WINDMILL_101 = enum.auto()
+    WINDMILL_102 = enum.auto()
     WINDMILL_103 = enum.auto()
     VIVARY = enum.auto()
-
-    # Regions for tracking access with the FERRY_BLOOMS trick. Instead of representing all regions, which would
-    # significantly increase region count, we model the starts and ends of warps and other key locations (Paternost,
-    # Refuge, etc.). These regions are always defined, but will only be reachable if the FERRY_BLOOMS trick is enabled.
-    FB_CATHEDRAL_BACK = enum.auto()
-    FB_CATHEDRAL_UPPER = enum.auto()
-    FB_LOCKER_5 = enum.auto()
-    FB_PATERNOST = enum.auto()
-    FB_PRISON_CELL_2 = enum.auto()
-    FB_REFUGE = enum.auto()
-    FB_START_ROOM_BOOK = enum.auto()
 
     def oceanless(self) -> str:
         """Returns the "oceanless" name for this region.
@@ -273,9 +268,62 @@ class Region(enum.StrEnum):
         """
         return f"{self} w/o ocean"
 
+    def bloom(self) -> str:
+        """Returns the "bloom" name for this region.
 
-def GetEntranceName(src: Region, dst: Region, *, oceanless: bool = False) -> str:
+        Bloom regions track where blooms can be carried. Instead of representing all regions, which would significantly
+        increase region count, bloom regions only capture starts and ends of shortcuts and other key locations
+        (Paternost, Refuge, etc.).
+        """
+        return f"{self} w/ bloom"
+
+
+class Shortcut(enum.StrEnum):
+    # Two-way shortcuts.
+    START_ROOM_PIPE = "Start Room Pipe",
+    LAKE_PIPE = "Lake Elymere Pipe",
+    WEST_OF_START_PIPE = "West of Start Pipe",
+    ACCESS_ELEVATOR_PIPE = "Access Elevator Pipe",
+    FAR_WEST_OF_START_PIPE = "Far West of Start Pipe",
+    SPILLWAYS_PIPE = "Spillways Pipe",
+
+    # One-way shortcuts.
+    START_ROOM_BOOK = "Start Room Book"
+    LOCKER_5_BOOK = "Locker 5 Book"
+    CATHEDRAL_BACK_BOOK = "Back of Cathedral Book"
+    UPPER_RIGHT_PRISON_CELL_BOOK = "Upper-Right Prison Cell Book"
+    WINDMILL_101_BOOK = "Windmill 101 Book"
+    WINDMILL_102_BOOK = "Windmill 102 Book"
+    WINDMILL_103_BOOK = "Windmill 103 Book"
+    INITIATION_SITE_BOOK = "Initiation Site Book"
+    FORGOTTEN_ANNEX_BOOK = "Forgotten Annex Book"
+
+    def oceanless(self) -> str:
+        """Returns the "oceanless" name for this shortcut."""
+        return f"{self} w/o ocean"
+
+    def bloom(self) -> str:
+        """Returns the "bloom" name for this shortcut."""
+        return f"{self} w/ bloom"
+
+
+class WarpDestination(enum.StrEnum):
+    START_ROOM = "Start Room Warp Destination"
+    CATHEDRAL_UPPER = "Upper Cathedral Warp Destination"
+    CATHEDRAL_BACK = "Back of Cathedral Warp Destination"
+    PRISON_CELL3 = "Lower-Right Prison Cell Warp Destination"
+    SKY_LAB = "Tetsa's Lab Warp Destination"
+    FORGOTTEN_ANNEX = "Forgotten Annex Warp Destination"
+
+    def oceanless(self) -> str:
+        """Returns the "oceanless" name for this warp destination."""
+        return f"{self} w/o ocean"
+
+    def bloom(self) -> str:
+        """Returns the "bloom" name for this warp destination."""
+        return f"{self} w/ bloom"
+
+
+def GetEntranceName(src: Region, dst: Region, variant: Callable[[Region], str] = lambda r: r) -> str:
     """Returns the name of an entrance between two regions."""
-    if oceanless:
-        return f"{src.oceanless()} -> {dst.oceanless()}"
-    return f"{src} -> {dst}"
+    return f"{variant(src)} -> {variant(dst)}"

@@ -72,6 +72,11 @@ class _ShuffleShop(DefaultOnToggle):
     display_name = "Shuffle Z's Shop"
 
 
+class ShuffleShortcuts(Toggle):
+    """Shuffles the destinations of glaive pipes and warp books."""
+    display_name = "Shuffle Shortcuts"
+
+
 class _SecretsMaps(DefaultOnToggle):
     """Includes secrets map items that show collectables on the map.
 
@@ -123,6 +128,7 @@ class LogicTrick(enum.StrEnum):
     FALL_TO_WINDMILL_103_ROUTE = "fall to windmill 103 route"
     SKY_TO_WINDMILL_103_GLAIVE_WARP = "sky to windmill 103 glaive warp"
     SKY_TO_WINDMILL_103_GLAIVE_WARP_EXPERT = "sky to windmill 103 glaive warp (expert)"
+    JUMP_UNDER_WINDMILL_103_BARRIER = "jump under windmill 103 barrier"
     SKY_TO_OLD_QUARRY_ROAD_GLAIVE_WARP = "sky to old quarry road glaive warp"
     INITIATION_SITE_CLIMB_THORNY_SECRET_WARP = "initiation site climb thorny secret warp"
     INITIATION_SITE_CLIMB_THORNY_SECRET_WITH_BURST = "initiation site climb thorny secret with burst"
@@ -227,7 +233,7 @@ class LogicTricks(OptionSet):
 
     - **Fall to Windmill 103 Route**
         [Beginner] The beginning of the Windmill 103 route can be skipped by falling from the beginning of the
-        tree-hopping tutorial. This avoids needing Rupture.
+        tree-hopping tutorial. This avoids needing Rupture to access a few locations.
 
     - **Sky to Windmill 103 Glaive Warp**
         [Intermediate] It's possible to reach the Windmill 103 area from Tetsa's lab by glaive warping down from just
@@ -238,6 +244,11 @@ class LogicTricks(OptionSet):
         Early Initiation Site Climb location. It's possible to get back to the Enth torch at Tetsa's Lab by slide-
         jumping off the platform below the Early Initiation Site Climb location and grappling to the leftmost grapple
         point.
+
+    - **Jump Under Windmill 103 Barrier**
+        [Expert] The laser barrier at the beginning of the Windmill 103 route can be bypassed by glaive grappling
+        underneath the floating island. Stay close to the bottom of the island to avoid a kill plane. This allows
+        the route to be traversed without Folding.
 
     - **Sky to Old Quarry Road Glaive Warp**
         [Beginner] Glaive warping to the west from Anchor Node Jurat bypasses the timed door.
@@ -270,7 +281,8 @@ class LogicTricks(OptionSet):
     - **Ferry Blooms**
         [Expert] Enables needing to ferry blooms significant distances across the map. Most routes start with breaking
         through the laser barrier in the Lower Chapel to the Cathedral Depths, then using the Paternost to get a bloom
-        from the Forgotten Annex. An alternative is to use the shortcut to the Upper Cathedral.
+        from the Forgotten Annex. An alternative is to use the shortcut to the Upper Cathedral. Paths may be more
+        complex if shortcut shuffling is enabled.
     """
     display_name = "Logic Tricks"
     rich_text_doc = True
@@ -292,6 +304,7 @@ class EchoWeaverOptions(PerGameCommonOptions):
     damage_multiplier: _DamageMultiplier
     progressive_glaive: _ProgressiveGlaive
     shuffle_shop: _ShuffleShop
+    shuffle_shortcuts: ShuffleShortcuts
     secrets_maps: _SecretsMaps
     merged_maps: _MergedMaps
     additional_early_locations: _AdditionalEarlyLocations
