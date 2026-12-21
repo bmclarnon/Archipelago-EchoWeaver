@@ -9,6 +9,7 @@ from BaseClasses import Region as APRegion
 from rule_builder.rules import CanReachRegion, Has, HasAll
 
 from .constants import GetEntranceName, Item, Region
+from .options import LogicTrick
 
 if TYPE_CHECKING:
     from .world import EchoWeaverWorld
@@ -346,3 +347,35 @@ def _connect_regions(world: EchoWeaverWorld) -> None:
 
     # The origin region connects to the Assembly.
     world.get_region(world.origin_region_name).connect(world.get_region(Region.ASSEMBLY.oceanless()), "start game")
+
+    if LogicTrick.FERRY_BLOOMS in world.options.logic_tricks.value:
+        for src, destinations in {
+            Region.ASSEMBLY: [
+                Region.FB_LOCKER_5,
+                Region.FB_PATERNOST,
+                Region.FB_START_ROOM_BOOK,
+            ],
+            Region.FB_CATHEDRAL_BACK: [
+                Region.FB_CATHEDRAL_UPPER,
+                Region.FB_PRISON_CELL_2,
+            ],
+            Region.FB_CATHEDRAL_UPPER: [
+                Region.FB_CATHEDRAL_BACK,
+                Region.FB_PATERNOST,
+            ],
+            Region.FB_LOCKER_5: [
+                Region.FB_CATHEDRAL_UPPER,
+            ],
+            Region.FB_PATERNOST: [
+                Region.FB_CATHEDRAL_BACK,
+                Region.FB_CATHEDRAL_UPPER,
+                Region.FB_PRISON_CELL_2,
+                Region.FB_REFUGE,
+            ],
+            Region.FB_START_ROOM_BOOK: [
+                Region.FB_CATHEDRAL_BACK,
+            ],
+        }.items():
+            src_region = world.get_region(src)
+            for dst in destinations:
+                src_region.connect(world.get_region(dst), GetEntranceName(src, dst))
