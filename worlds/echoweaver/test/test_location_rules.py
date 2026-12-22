@@ -1907,6 +1907,7 @@ class LocationRulesTest(EchoWeaverTestBase):
             [Location.ASSEMBLY_PIT_RIGHT],
             [
                 [Item.GLAIVE, Item.RUPTURE],
+                [Item.REVELATION_OF_AMPLIFICATION, Item.REVELATION_OF_UNBINDING],
             ],
             only_check_listed=True,
         )
