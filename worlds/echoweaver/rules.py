@@ -1320,7 +1320,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 (_CAN_BREAK_TIME & _CAN_BURST & _HAS_OCEAN)
             )
         ),
-        (Location.ASSEMBLY_PIT_RIGHT, _CAN_RUPTURE),
+        (Location.ASSEMBLY_PIT_RIGHT, _CAN_RUPTURE | (_CAN_BREAK_TIME & _CAN_BURST)),
         (
             Location.WINDMILL_103_THORNY_SECRET,
             _CAN_GRAPPLE & _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE) &
