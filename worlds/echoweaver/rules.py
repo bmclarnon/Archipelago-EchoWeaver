@@ -12,7 +12,7 @@ from rule_builder.rules import (
     And, AtLeast, CanReachEntrance, CanReachLocation, CanReachRegion, False_, Filtered, Has, HasAll, Rule, True_
 )
 
-from .constants import EventItem, EventLocation, GetEntranceName, Item, Location, Region
+from .constants import EventItem, EventLocation, GetEntranceName, Item, Location, Region, Shortcut
 from . import options
 
 if TYPE_CHECKING:
@@ -40,11 +40,11 @@ def _CanFollowPath(
     options: Iterable[OptionFilter] = (),
 ) -> Rule:
     """Returns a rule for traversing a sequence of entrances."""
-    first = CanReachEntrance(GetEntranceName(region1, region2, oceanless=oceanless))
+    first = CanReachEntrance(GetEntranceName(region1, region2, Region.oceanless))
     return And(
         first,
         *(
-            CanReachEntrance(GetEntranceName(region2 if i == 0 else regions[i - 1], regions[i], oceanless=oceanless))
+            CanReachEntrance(GetEntranceName(region2 if i == 0 else regions[i - 1], regions[i], Region.oceanless))
             for i in range(len(regions))
         ),
         options=options,
@@ -52,8 +52,6 @@ def _CanFollowPath(
 
 
 _HAS_GLAIVE = Has(Item.GLAIVE) | Has(Item.PROGRESSIVE_GLAIVE)
-_HAS_RUPTURE = Has(Item.RUPTURE) | Has(Item.PROGRESSIVE_GLAIVE, 3)
-_HAS_FOLD = Has(Item.REVELATION_OF_FOLDING) | Has(Item.PROGRESSIVE_GLAIVE, 2)
 _HAS_OCEAN = Has(Item.REVELATION_OF_NEXUS)
 _HAS_THE_PATH = Has(Item.THE_PATH)
 _HAS_ASSEMBLY_ELEVATOR_CODE = Has(EventItem.ASSEMBLY_ELEVATOR_CODE)
@@ -132,6 +130,7 @@ def set_all_rules(world: EchoWeaverWorld) -> None:
 
 
 def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
+    # Add rules for non-shortcut connections between regions. Shortcut/warp rules are added separately below.
     for src, dst, rule in [
         (Region.ACCESS_ELEVATOR, Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH),
         (
@@ -141,11 +140,13 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
                 _CanJumpHigher(oceanless) &
                 (_HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | _CAN_GLAIVE_WARP | _CAN_WALL_JUMP)
         ),
-        (Region.ACCESS_ELEVATOR, Region.SPILLWAYS_ACCESS_2, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
         (
             Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, Region.ACCESS_ELEVATOR,
             _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | (_CAN_JUMP_HIGHER & _CAN_WALL_JUMP)
         ),
+        (
+            Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, Region.ACCESS_ELEVATOR_TOP,
+            lambda oceanless: _CAN_GLAIVE_WARP & _CanJumpHigher(oceanless)),
         (Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, Region.SPILLWAYS_1, _HAS_THE_PATH),
         (
             Region.ACCESS_ELEVATOR_TOP, Region.ACCESS_ELEVATOR,
@@ -167,18 +168,18 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
                 (_CAN_BREAK_TIME & _CAN_BURST & _CAN_WALL_JUMP)
         ),
         (
+            Region.ASSEMBLY, Region.ASSEMBLY_BOOK,
+            _CAN_RUPTURE & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & (_CAN_WALL_JUMP | _CAN_GLAIVE_WARP)))
+        ),
+        (
             Region.ASSEMBLY, Region.ASSEMBLY_GATE,
             lambda oceanless: _HAS_GLAIVE & (_CanJumpHigher(oceanless) | _CAN_GLAIVE_WARP)
         ),
-        (
-            Region.ASSEMBLY, Region.CATHEDRAL_BACK,
-            _CAN_RUPTURE & (_CAN_BURST | _CAN_GRAPPLE | (_CAN_DOUBLE_JUMP & (_CAN_WALL_JUMP | _CAN_GLAIVE_WARP)))
-        ),
-        (Region.ASSEMBLY, Region.LAKE_WEST, _CAN_GLAIVE_WARP),
         (Region.ASSEMBLY, Region.OCEAN, _HasOcean),
         (Region.ASSEMBLY, Region.PROTOTYPE_NODE_LOWER, _HAS_GLAIVE),
         (Region.ASSEMBLY, Region.REFUGE, _CAN_GLAIVE_WARP),
         (Region.ASSEMBLY, Region.SPILLWAYS_ACCESS_1, _HAS_GLAIVE),
+        (Region.ASSEMBLY_BOOK, Region.ASSEMBLY, _CAN_RUPTURE),
         (Region.ASSEMBLY_GATE, Region.ASSEMBLY, lambda oceanless: _HAS_GLAIVE & _CanJumpHigher(oceanless)),
         (
             Region.ASSEMBLY_GATE, Region.LOWER_CHAPEL,
@@ -253,7 +254,11 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
                 # Double jump + burst is just high enough to land on the thorns.
                 (
                     _CAN_DOUBLE_JUMP & _CAN_BURST & _CAN_BREAK_TIME &
-                    (_HasOcean(oceanless) | (_CAN_GLAIVE_WARP & _HAS_THE_PATH) | CanReachRegion(Region.FB_PATERNOST))
+                    (
+                        _HasOcean(oceanless) |
+                        (_CAN_GLAIVE_WARP & _HAS_THE_PATH) |
+                        CanReachRegion(Region.PATERNOST.bloom())
+                    )
                 )
         ),
         (Region.CATHEDRAL_ENTRANCE_1, Region.WASH_EAST, _CAN_JUMP_HIGHER),
@@ -291,6 +296,7 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             _CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE,
         ),
         (Region.CATHEDRAL_UPPER_BACK, Region.CATHEDRAL_BACK, True_()),
+        (Region.FORGOTTEN_ANNEX, Region.FORGOTTEN_ANNEX_BOOK, _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP),
         (Region.FORGOTTEN_ANNEX, Region.PATERNOST_BOTTOM, True_()),
         (Region.LAKE_CENTRAL, Region.ACCESS_ELEVATOR_TOP, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
         (
@@ -315,8 +321,11 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             lambda oceanless:
                 _CAN_RUPTURE |
                 (
-                    _CAN_BURST & _CAN_BREAK_TIME &
-                    (_CAN_GLAIVE_WARP | _HasOcean(oceanless) | (_CAN_DOUBLE_JUMP & CanReachRegion(Region.FB_REFUGE)))
+                    _CAN_BURST & _CAN_BREAK_TIME & (
+                        _CAN_GLAIVE_WARP |
+                        _HasOcean(oceanless) |
+                        (_CAN_DOUBLE_JUMP & CanReachRegion(Region.REFUGE.bloom()))
+                    )
                 )
         ),
         (Region.LAKE_EAST, Region.VESTRY, _CanJumpHigher),
@@ -368,7 +377,7 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             lambda oceanless:
                 (_CAN_GRAPPLE & _CAN_RUPTURE) |
                 (_CAN_BURST & _CAN_BREAK_TIME & _HasOcean(oceanless)) |
-                (_CAN_BURST & _CAN_BREAK_TIME & _CAN_GRAPPLE & CanReachRegion(Region.FB_REFUGE))
+                (_CAN_BURST & _CAN_BREAK_TIME & _CAN_GRAPPLE & CanReachRegion(Region.REFUGE.bloom()))
         ),
         (Region.OLD_QUARRY_ROAD_LOWER, Region.REFUGE, True_()),
         (Region.OLD_QUARRY_ROAD_LOWER, Region.WASH_PLATEAU, _CAN_GLAIVE_WARP),
@@ -421,10 +430,6 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             (_CAN_BURST | _CAN_GLAIVE_WARP) & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP | _CAN_GLAIVE_GRAPPLE)
         ),
         (
-            Region.PRISON_CELL_1, Region.PRISON_CELL_3,
-            CanReachLocation(Location.UPPER_RIGHT_PRISON_CELL) & _HAS_THE_PATH
-        ),
-        (
             Region.PRISON_CELL_3, Region.PRISON_BLOCK,
             lambda oceanless: _CAN_GLAIVE_WARP & (_CAN_WALL_JUMP | _CanJumpHigher(oceanless))
         ),
@@ -455,6 +460,17 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         ),
         (Region.RESERVOIR, Region.LAKE_WEST, _CAN_GRAPPLE),
         (
+            Region.SKY, Region.INITIATION_SITE,
+            # NOTE: There's one difficult section when using glaive grapple without twin sight, but it's very doable.
+            # If people struggle with it, consider adding Twin Sight as a requirement. (Here and for other initiation
+            # site locations.)
+            (_CAN_GRAPPLE & _CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
+            Filtered(
+                _CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP & CanTakeDamage(1),
+                options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
+            )
+        ),
+        (
             Region.SKY, Region.OLD_QUARRY_ROAD_UPPER,
             # Glaive warp from near the anchor node.
             Filtered(
@@ -471,11 +487,27 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP)  # throw the glaive through the door
         ),
         (
+            Region.SKY, Region.WINDMILL_101,
+            lambda oceanless:
+                _CAN_RUPTURE & _CAN_GRAPPLE & (
+                    (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) |
+                    _CAN_BURST |
+                    Filtered(_CAN_DOUBLE_JUMP & _HasOcean(oceanless), options=[_Trick(LogicTrick.DEATH_WARP_JUMP)])
+                )
+        ),
+        (Region.SKY, Region.WINDMILL_102, _CAN_GRAPPLE & (_HAS_GLAIVE | (_CAN_DOUBLE_JUMP & _CAN_BURST))),
+        (
             Region.SKY, Region.WINDMILL_103,
             lambda oceanless:
                 (
-                    _CAN_GRAPPLE & (_CAN_GLAIVE_WARP | (_CAN_BREAK_TIME & _HasOcean(oceanless))) &
-                    _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE)
+                    _CAN_GRAPPLE & _CAN_RUPTURE & (
+                        _CAN_GLAIVE_WARP |
+                        (_CAN_BREAK_TIME & (_HasOcean(oceanless) | CanReachRegion(Region.SKY.bloom()))) |
+                        Filtered(
+                            _CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                            options=[_Trick(LogicTrick.JUMP_UNDER_WINDMILL_103_BARRIER)],
+                        )
+                    )
                 ) |
                 Filtered(
                     _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_GLAIVE_WARP,
@@ -494,7 +526,6 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         (Region.SPILLWAYS_1, Region.ACCESS_ELEVATOR_SHAFT_BOTTOM, True_()),
         (Region.SPILLWAYS_1, Region.SPILLWAYS_2, _CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_GRAPPLE & _CAN_DOUBLE_JUMP)),
         (Region.SPILLWAYS_1, Region.SPILLWAYS_Z, _CAN_RUPTURE),
-        (Region.SPILLWAYS_1, Region.SPILLWAYS_ACCESS_3, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
         (Region.SPILLWAYS_2, Region.SPILLWAYS_3, _CAN_GRAPPLE),
         (Region.SPILLWAYS_3, Region.SPILLWAYS_4, _HAS_GLAIVE & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GRAPPLE)),
         (
@@ -514,21 +545,15 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
         ),
         (Region.SPILLWAYS_4, Region.SPILLWAYS_ANCHOR_NODE, True_()),
         (Region.SPILLWAYS_ACCESS_1, Region.ASSEMBLY, _HAS_GLAIVE),
-        (Region.SPILLWAYS_ACCESS_1, Region.CATHEDRAL_UPPER, _HAS_THE_PATH),
         (
             Region.SPILLWAYS_ACCESS_1, Region.SPILLWAYS_ACCESS_2,
             lambda oceanless: _CAN_RUPTURE & (_CAN_WALL_JUMP | _CanJumpHigher(oceanless) | _CAN_GLAIVE_WARP)
-        ),
-        (
-            Region.SPILLWAYS_ACCESS_2, Region.ACCESS_ELEVATOR,
-            _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST)
         ),
         (
             Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_1,
             lambda oceanless: _CAN_RUPTURE & (_CanJumpHigher(oceanless) | _CAN_GLAIVE_WARP)
         ),
         (Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_3, _HAS_GLAIVE),
-        (Region.SPILLWAYS_ACCESS_3, Region.SPILLWAYS_1, _CAN_GLAIVE_WARP),
         (Region.SPILLWAYS_ACCESS_3, Region.SPILLWAYS_ACCESS_2, _HAS_GLAIVE),
         (Region.SPILLWAYS_ANCHOR_NODE, Region.SPILLWAYS_4, _CAN_GLAIVE_WARP & _CAN_LIGHT_GLAIVE),
         (Region.SPILLWAYS_ANCHOR_NODE, Region.SPILLWAYS_CORPSE, _CAN_JUMP_HIGHER),
@@ -561,10 +586,6 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
             _CAN_GLAIVE_GRAPPLE |
             (_CAN_BURST & (_CAN_WALL_JUMP | (_CAN_DOUBLE_JUMP & _CAN_GRAPPLE)))
         ),
-        (
-            Region.WINDMILL_103, Region.SKY,
-            _CAN_GRAPPLE & (_CAN_BURST | _HAS_GLAIVE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
-        ),
         (Region.WINDMILL_103, Region.WASH_EAST, True_()),
     ]:
         if isinstance(rule, Rule):
@@ -576,44 +597,136 @@ def _set_all_entrance_rules(world: EchoWeaverWorld) -> None:
 
         world.set_rule(world.get_entrance(GetEntranceName(src, dst)), normal_rule)
         if src != Region.OCEAN and dst != Region.OCEAN:
-            world.set_rule(world.get_entrance(GetEntranceName(src, dst, oceanless=True)), oceanless_rule)
+            world.set_rule(world.get_entrance(GetEntranceName(src, dst, Region.oceanless)), oceanless_rule)
 
-    if LogicTrick.FERRY_BLOOMS in world.options.logic_tricks.value:
-        for src, dst, rule in [
-            (Region.ASSEMBLY, Region.FB_LOCKER_5, _HAS_GLAIVE),
-            (
-                Region.ASSEMBLY, Region.FB_PATERNOST,
-                # Standard glaiveless routing.
-                _CAN_BURST & _CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & _HAS_THE_PATH
-            ),
-            (
-                Region.ASSEMBLY, Region.FB_START_ROOM_BOOK,
-                # Subset of ASSEMBLY -> ASSEMBLY_BOOK.
-                _CAN_RUPTURE & (_CAN_BURST | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
-            ),
-            (
-                Region.FB_CATHEDRAL_BACK, Region.FB_CATHEDRAL_UPPER,
-                _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP)
-            ),
-            (Region.FB_CATHEDRAL_BACK, Region.FB_PRISON_CELL_2, _HAS_GLAIVE),
-            (Region.FB_CATHEDRAL_UPPER, Region.FB_CATHEDRAL_BACK, _CAN_DOUBLE_JUMP & _CAN_BURST),
-            (Region.FB_CATHEDRAL_UPPER, Region.FB_PATERNOST, _HAS_THE_PATH),
-            (Region.FB_LOCKER_5, Region.FB_CATHEDRAL_UPPER, _HAS_THE_PATH),
-            (
-                Region.FB_PATERNOST, Region.FB_CATHEDRAL_BACK,
-                # Subset of CATHEDRAL_MAIN -> CATHEDRAL_BACK.
-                _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)
-            ),
-            (Region.FB_PATERNOST, Region.FB_CATHEDRAL_UPPER, True_()),
-            (Region.FB_PATERNOST, Region.FB_PRISON_CELL_2, True_()),
-            (
-                Region.FB_PATERNOST, Region.FB_REFUGE,
-                # Subset of PATERNOST -> CATHEDRAL_ENTRANCE_1 -> WASH_EAST -> WASH_PLATEAU -> WASH_WEST -> REFUGE.
-                _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP)
-            ),
-            (Region.FB_START_ROOM_BOOK, Region.FB_CATHEDRAL_BACK, True_()),
-        ]:
-            world.set_rule(world.get_entrance(GetEntranceName(src, dst)), rule)
+    # Add rules for shortcut connections.
+    for shortcut, rule in [
+        (Shortcut.START_ROOM_PIPE, _CAN_GLAIVE_WARP),
+        (Shortcut.LAKE_PIPE, _CAN_GLAIVE_WARP),
+        (Shortcut.WEST_OF_START_PIPE, _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_GRAPPLE | _CAN_BURST)),
+        (Shortcut.ACCESS_ELEVATOR_PIPE, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
+        (Shortcut.FAR_WEST_OF_START_PIPE, _CAN_GLAIVE_WARP),
+        (Shortcut.SPILLWAYS_PIPE, _CAN_RUPTURE & _CAN_GLAIVE_WARP),
+        (Shortcut.START_ROOM_BOOK, True_()),
+        (Shortcut.LOCKER_5_BOOK, _HAS_THE_PATH),
+        (Shortcut.CATHEDRAL_BACK_BOOK, True_()),
+        (Shortcut.UPPER_RIGHT_PRISON_CELL_BOOK, _HAS_THE_PATH & CanReachLocation(Location.UPPER_RIGHT_PRISON_CELL)),
+        (Shortcut.WINDMILL_101_BOOK, True_()),
+        (Shortcut.WINDMILL_102_BOOK, True_()),
+        (Shortcut.WINDMILL_103_BOOK, _CAN_GRAPPLE & (_CAN_BURST | _HAS_GLAIVE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))),
+        (
+            Shortcut.INITIATION_SITE_BOOK,
+            _HAS_THE_PATH & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
+        ),
+        (Shortcut.FORGOTTEN_ANNEX_BOOK, True_()),
+    ]:
+        world.set_rule(world.get_entrance(shortcut), rule)
+        world.set_rule(world.get_entrance(shortcut.oceanless()), rule)
+
+    # Rules for bloom-ferrying entrances. Longer or more difficult connections are disabled without the FERRY_BLOOMS
+    # trick to prevent very long routes. Note that all warp book shortcuts assume no glaive warping since this
+    # calculation is moot if the player can sync at the Upper Cathedral or Sky. Conversely, glaive pipe shortcuts all
+    # require glaive warping. To prevent mixing up these two sets of expectations, we don't connect the LAKE_WEST
+    # region to REFUGE; if the player can glaive warp, they can simply sync at East Comms -- and location rules account
+    # for that.
+    for src, dst, rule in [
+        (
+            Region.ACCESS_ELEVATOR, Region.LAKE_WEST,
+            Filtered(
+                _CAN_GLAIVE_WARP & _CAN_RUPTURE & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (Region.ACCESS_ELEVATOR, Region.SPILLWAYS_1, _HAS_THE_PATH),
+        (Region.ASSEMBLY, Region.ASSEMBLY_BOOK, _CAN_RUPTURE & (_CAN_BURST | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))),
+        (Region.ASSEMBLY, Region.PATERNOST, _CAN_BURST & _CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & _HAS_THE_PATH),
+        (Region.ASSEMBLY, Region.SPILLWAYS_ACCESS_1, _HAS_GLAIVE),
+        (
+            Region.CATHEDRAL_BACK, Region.CATHEDRAL_UPPER,
+            Filtered(
+                _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (Region.CATHEDRAL_BACK, Region.PRISON_CELL_1, _HAS_GLAIVE),
+        (
+            Region.CATHEDRAL_UPPER, Region.CATHEDRAL_BACK,
+            Filtered(_CAN_DOUBLE_JUMP & _CAN_BURST, options=[_Trick(LogicTrick.FERRY_BLOOMS)])
+        ),
+        (Region.CATHEDRAL_UPPER, Region.PATERNOST, _HAS_THE_PATH),
+        (
+            Region.LAKE_WEST, Region.ACCESS_ELEVATOR,
+            # LAKE_WEST -> LAKE_CENTRAL -> ACCESS_ELEVATOR_TOP -> ACCESS_ELEVATOR.
+            # Since shortcuts in this area require glaive warping, most combinations can be omitted.
+            Filtered(
+                _HAS_SPILLWAYS_ELEVATOR_CODE & _CAN_RUPTURE & _CAN_GLAIVE_WARP & _CAN_JUMP_HIGHER,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (
+            Region.PATERNOST, Region.CATHEDRAL_BACK,
+            # Subset of CATHEDRAL_MAIN -> CATHEDRAL_BACK.
+            Filtered(
+                _HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (Region.PATERNOST, Region.CATHEDRAL_UPPER, True_()),
+        (Region.PATERNOST, Region.PRISON_CELL_1, True_(options=[_Trick(LogicTrick.FERRY_BLOOMS)])),
+        (
+            Region.PATERNOST, Region.REFUGE,
+            # Subset of PATERNOST -> CATHEDRAL_ENTRANCE_1 -> WASH_EAST -> WASH_PLATEAU -> WASH_WEST -> REFUGE.
+            Filtered(
+                _CAN_BURST & (_CAN_DOUBLE_JUMP | _CAN_WALL_JUMP),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (
+            Region.SKY, Region.INITIATION_SITE,
+            Filtered(
+                _CAN_GRAPPLE & _CAN_BURST & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (
+            Region.SKY, Region.WINDMILL_101,
+            Filtered(
+                _CAN_RUPTURE & _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP,
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (
+            Region.SKY, Region.WINDMILL_102,
+            Filtered(
+                _CAN_GRAPPLE & _CAN_DOUBLE_JUMP & (_HAS_GLAIVE | _CAN_BURST),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (
+            Region.SPILLWAYS_1, Region.ACCESS_ELEVATOR,
+            # ACCESS_ELEVATOR_SHAFT_BOTTOM -> ACCESS_ELEVATOR
+            _HAS_SPILLWAYS_ELEVATOR_CODE | _HAS_THE_PATH | (_CAN_JUMP_HIGHER & _CAN_WALL_JUMP)
+        ),
+        (
+            Region.SPILLWAYS_1, Region.LAKE_WEST,
+            Filtered(
+                _CAN_GLAIVE_WARP & _CAN_RUPTURE & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                options=[_Trick(LogicTrick.FERRY_BLOOMS)],
+            )
+        ),
+        (Region.SPILLWAYS_ACCESS_1, Region.ASSEMBLY, _HAS_GLAIVE),
+        (
+            Region.SPILLWAYS_ACCESS_1, Region.SPILLWAYS_ACCESS_2,
+            _CAN_RUPTURE & (_CAN_WALL_JUMP | _CAN_JUMP_HIGHER | _CAN_GLAIVE_WARP)
+        ),
+        (
+            Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_1,
+            _CAN_RUPTURE & (_CAN_JUMP_HIGHER | _CAN_GLAIVE_WARP)
+        ),
+        (Region.SPILLWAYS_ACCESS_2, Region.SPILLWAYS_ACCESS_3, _HAS_GLAIVE),
+        (Region.SPILLWAYS_ACCESS_3, Region.SPILLWAYS_ACCESS_2, _HAS_GLAIVE),
+    ]:
+        world.set_rule(world.get_entrance(GetEntranceName(src, dst, Region.bloom)), rule)
 
 
 def _set_all_location_rules(world: EchoWeaverWorld) -> None:
@@ -672,16 +785,11 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                     )
                 ) |
                 # With glaive warp, the glaive can be left at the start to avoid an overworld trek from the
-                # Cathedral Courtyard to Refuge.
-                (
-                    _CAN_GLAIVE_WARP &
-                    _CanFollowPath(
-                        Region.SPILLWAYS_ACCESS_1,
-                        Region.CATHEDRAL_UPPER,
-                        Region.PATERNOST,
-                        Region.CATHEDRAL_COURTYARD,
-                    ) &
-                    _CanFollowPath(Region.ASSEMBLY, Region.LAKE_WEST)
+                # Cathedral Courtyard to Refuge. This path is not currently supported when shortcuts are
+                # shuffled.
+                Filtered(
+                    _CAN_GLAIVE_WARP & _HAS_THE_PATH & CanReachEntrance(Shortcut.START_ROOM_BOOK),
+                    options=[OptionFilter(options.ShuffleShortcuts, False)],
                 )
             )
         ),
@@ -692,7 +800,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 # Bring an Ivo seed there, then glaive warp.
                 (CanReachRegion(Region.RESERVOIR) & _CAN_GLAIVE_WARP) |
                 # Bring a bloom and burst in.
-                (_CAN_BREAK_TIME & _CAN_BURST & _CAN_RUPTURE & (_CAN_GLAIVE_WARP | CanReachRegion(Region.FB_REFUGE)))
+                (
+                    _CAN_BREAK_TIME & _CAN_BURST & _CAN_RUPTURE &
+                    (_CAN_GLAIVE_WARP | CanReachRegion(Region.REFUGE.bloom()))
+                )
             ) &
             # Climb the vertical shaft to get in.
             (_CAN_GLAIVE_WARP | _CAN_WALL_JUMP | (_CAN_GRAPPLE & _CAN_JUMP_HIGHER))
@@ -714,7 +825,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 (
                     _CAN_BURST &
                     # Getting a bloom there...
-                    (_HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)) &
+                    (_HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom())) &
                     # Movement within the Arboretum
                     (
                         _CAN_WALL_JUMP | _CAN_DOUBLE_JUMP | _HAS_GLAIVE |
@@ -750,7 +861,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Get to the plinth...
             (
                 # By bursting through the dive valve.
-                (_CAN_BURST & _CAN_BREAK_TIME & (_CAN_GLAIVE_WARP | CanReachRegion(Region.FB_CATHEDRAL_UPPER))) |
+                (_CAN_BURST & _CAN_BREAK_TIME & (_CAN_GLAIVE_WARP | CanReachRegion(Region.CATHEDRAL_UPPER.bloom()))) |
                 # By unlocking the door and glaive warping.
                 (
                     _CAN_GLAIVE_WARP & (
@@ -779,7 +890,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE) |
             (
                 _CAN_BREAK_TIME &
-                (_HAS_OCEAN | _CanFollowPath(Region.SPILLWAYS_ACCESS_1, Region.CATHEDRAL_UPPER, Region.PATERNOST)) &
+                (_HAS_OCEAN | CanReachRegion(Region.PATERNOST.bloom())) &
                 # Note: Double jump + wall jump is somewhat difficult.
                 (_CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
             ) |
@@ -794,7 +905,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE) |
             (
                 _CAN_BREAK_TIME &
-                (_HAS_OCEAN | _CanFollowPath(Region.SPILLWAYS_ACCESS_1, Region.CATHEDRAL_UPPER, Region.PATERNOST)) &
+                (_HAS_OCEAN | CanReachRegion(Region.PATERNOST.bloom())) &
                 (_CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
             ) |
             Filtered(
@@ -811,7 +922,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # With a bloom.
             (
                 _CAN_BREAK_TIME & (_CAN_BURST | _CAN_GLAIVE_GRAPPLE | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP)) &
-                (_CAN_GLAIVE_WARP | CanReachRegion(Region.FB_PATERNOST))
+                (_CAN_GLAIVE_WARP | CanReachRegion(Region.PATERNOST.bloom()))
             ) |
             Filtered(
                 _CAN_GLAIVE_WARP & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GRAPPLE),
@@ -822,7 +933,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.PRISON_BLOCK_PLINTH,
             _HAS_GLAIVE |
             # Glaiveless.
-            (_CAN_BREAK_TIME & _CAN_BURST & _CAN_DOUBLE_JUMP & CanReachRegion(Region.FB_PRISON_CELL_2))
+            (_CAN_BREAK_TIME & _CAN_BURST & _CAN_DOUBLE_JUMP & CanReachRegion(Region.PRISON_CELL_1.bloom()))
         ),
         (
             Location.ACCESS_ELEVATOR_PLINTH,
@@ -836,13 +947,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # With a bloom from the start.
             (
                 _CAN_BREAK_TIME & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_WALL_JUMP) &
-                _CanFollowPath(
-                    Region.ASSEMBLY,
-                    Region.SPILLWAYS_ACCESS_1,
-                    Region.SPILLWAYS_ACCESS_2,
-                    Region.ACCESS_ELEVATOR,
-                    oceanless=True,
-                )
+                CanReachRegion(Region.ACCESS_ELEVATOR.bloom())
             )
         ),
         (
@@ -852,7 +957,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Via the locked door.
             (_CAN_GLAIVE_WARP & _CAN_RUPTURE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)) |
             # Bringing a bloom from the start to the Cathedral and then west to the Spillways elevator.
-            (_CAN_RUPTURE & CanReachRegion(Region.FB_REFUGE))
+            (_CAN_RUPTURE & CanReachRegion(Region.REFUGE.bloom()))
         ),
         (Location.SPILLWAYS_UNLIT_TORCH_ROOM, _CAN_GLAIVE_WARP),
         (Location.ACCESS_ELEVATOR_SHAFT, True_()),
@@ -896,14 +1001,17 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.OLD_QUARRY_ROAD_PLINTH,
             (_CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
             (
-                CanReachRegion(Region.SKY_CORPSE.oceanless()) & _CAN_BREAK_TIME &
+                (CanReachRegion(Region.SKY_CORPSE.oceanless()) | CanReachRegion(Region.SKY.bloom())) & _CAN_BREAK_TIME &
                 (_CAN_GRAPPLE | _CAN_BURST)
             )
         ),
         (
             Location.NEAR_OLD_QUARRY_ROAD_PLINTH,
             (_CAN_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)) |
-            (CanReachRegion(Region.SKY_CORPSE) & _CAN_BREAK_TIME & (_CAN_GRAPPLE | _CAN_BURST))
+            (
+                (CanReachRegion(Region.SKY_CORPSE) | CanReachRegion(Region.SKY.bloom())) &
+                _CAN_BREAK_TIME & (_CAN_GRAPPLE | _CAN_BURST)
+            )
         ),
         (
             Location.WINDMILL_101_CLIMB,
@@ -913,7 +1021,10 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # the thorns.
             (_CAN_GLAIVE_WARP & _CAN_DOUBLE_JUMP & (_CAN_BURST | _CAN_BREAK_TIME)) |
             # Bring a bloom from the weaver corpse and break time to run across the thorns.
-            (_HAS_OCEAN & _CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & (_CAN_GRAPPLE | _CAN_BURST)) |
+            (
+                (_HAS_OCEAN | CanReachRegion(Region.SKY.bloom())) &
+                _CAN_BREAK_TIME & _CAN_DOUBLE_JUMP & (_CAN_GRAPPLE | _CAN_BURST)
+            ) |
             # Tricks.
             Filtered(_CAN_GLAIVE_WARP & _CAN_BURST, options=[_Trick(LogicTrick.WINDMILL_101_WARP)]) |
             Filtered(_CAN_DOUBLE_JUMP & _CAN_GRAPPLE, options=[_Trick(LogicTrick.WINDMILL_101_SLIDE_JUMP)]) |
@@ -939,13 +1050,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (Location.BELOW_DRIFTING_QUARRY_PLINTH,  True_()),
         (
             Location.INITIATION_SITE_PLINTH,
-            _CAN_BREAK_TIME & _CAN_GRAPPLE & _HAS_THE_PATH & (
-                (_CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
-                Filtered(
-                    _HAS_GLAIVE & _CAN_DOUBLE_JUMP & _CAN_WALL_JUMP & CanTakeDamage(1),
-                    options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
-                )
-            )
+            _CAN_BREAK_TIME & _HAS_THE_PATH & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST | _CAN_GLAIVE_GRAPPLE)
         ),
         (
             Location.PROTOTYPE_NODE,
@@ -975,7 +1080,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                     (_CAN_BREAK_TIME & (
                         _HAS_OCEAN |
                         _CAN_GLAIVE_WARP |
-                        (_CAN_BURST | CanReachRegion(Region.FB_REFUGE))
+                        (_CAN_BURST & CanReachRegion(Region.REFUGE.bloom()))
                     ))
                 ) &
                 # Movement abilities required to jump up inside.
@@ -990,13 +1095,13 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 # Jump up.
                 (_CAN_DOUBLE_JUMP & _CAN_GLAIVE_GRAPPLE & _CAN_BURST) |
                 # Break time and burst down.
-                (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)))
+                (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom())))
             )
         ),
         (
             Location.VESTRY_SECRET,
             _CAN_RUPTURE |
-            (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_GLAIVE_WARP | _HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)))
+            (_CAN_BREAK_TIME & _CAN_BURST & (_CAN_GLAIVE_WARP | _HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom())))
         ),
         (
             Location.RUPTURE_TUTORIAL,
@@ -1018,7 +1123,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Break time.
             (
                 _CAN_BREAK_TIME & (_CAN_WALL_JUMP | _CAN_BURST | _CAN_GLAIVE_GRAPPLE) &
-                (_HAS_OCEAN | _CAN_GLAIVE_WARP | CanReachRegion(Region.FB_PRISON_CELL_2))
+                (_HAS_OCEAN | _CAN_GLAIVE_WARP | CanReachRegion(Region.PRISON_CELL_1.bloom()))
             )
         ),
         (Location.SPILLWAYS_REMNANT_ROOM, True_()),
@@ -1095,21 +1200,18 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # difficult -- to make it from the ocean corpse to the location with a single bloom; fortunately, this is
             # only expected when the FERRY_BLOOMS trick is enabled.
             _CAN_GRAPPLE &
-            (_CAN_GLAIVE_WARP | (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)))) &
+            (
+                _CAN_GLAIVE_WARP |
+                (
+                    _CAN_BREAK_TIME & _CAN_BURST & (
+                        _HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom()) | CanReachRegion(Region.SKY.bloom())
+                    )
+                )
+            ) &
             (_CAN_DOUBLE_JUMP | _CAN_BURST) &
             _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE)
         ),
-        (
-            Location.BELOW_INITIATION_SITE,
-            # NOTE: There's one difficult section when using glaive grapple without twin sight, but it's very doable.
-            # If people struggle with it, consider adding Twin Sight as a requirement. (Here and for other initiation
-            # site locations.)
-            (_CAN_GRAPPLE & _CAN_BURST & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _HAS_GLAIVE)) |
-            Filtered(
-                _CAN_GLAIVE_GRAPPLE & _CAN_DOUBLE_JUMP & CanTakeDamage(1),
-                options=[_Trick(LogicTrick.INITIATION_SITE_WITHOUT_BURST)],
-            )
-        ),
+        (Location.BELOW_INITIATION_SITE, _CAN_JUMP_HIGHER),
 
         # Vestige of an Orator locations
         (
@@ -1117,13 +1219,13 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             # Rupture and jump up from below.
             (_CAN_RUPTURE & _CAN_GRAPPLE) |
             # Break time and burst in from above.
-            ((_HAS_OCEAN | _CanFollowPath(Region.ASSEMBLY, Region.LAKE_WEST)) & _CAN_BREAK_TIME & _CAN_BURST)
+            ((_HAS_OCEAN | CanReachRegion(Region.LAKE_WEST.bloom())) & _CAN_BREAK_TIME & _CAN_BURST)
         ),
         (
             Location.EAST_LAKE_FLOODABLE_CAVE,
             (_HAS_GLAIVE & ((_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP) | _CAN_BURST)) |
             # Use a bloom to burst in.
-            (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)))
+            (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom())))
         ),
         (
             Location.WAY_ABOVE_CATHEDRAL_ENTRANCE,
@@ -1145,13 +1247,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (
                 _CAN_BREAK_TIME &
                 # Get a bloom...
-                (
-                    _HAS_OCEAN |
-                    _CanFollowPath(
-                        Region.ASSEMBLY, Region.SPILLWAYS_ACCESS_1, Region.CATHEDRAL_UPPER, Region.PATERNOST
-                    ) |
-                    CanReachRegion(Region.FB_PATERNOST)
-                ) &
+                (_HAS_OCEAN | CanReachRegion(Region.PATERNOST.bloom())) &
                 # And break time to ignore the thorns.
                 (
                     AtLeast(2, _CAN_DOUBLE_JUMP, _CAN_WALL_JUMP, _CAN_BURST) |
@@ -1202,7 +1298,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 # Burst into the room. While you can't use the same bloom for all 3 rooms, this option requires burst,
                 # which is sufficient to complete the first two rooms.
                 Filtered(
-                    _CAN_BURST & _CAN_BREAK_TIME & (_HAS_OCEAN | CanReachRegion(Region.FB_PATERNOST)),
+                    _CAN_BURST & _CAN_BREAK_TIME & (_HAS_OCEAN | CanReachRegion(Region.PATERNOST.bloom())),
                     options=[_Trick(LogicTrick.BURST_INTO_CATHEDRAL_DEPTHS_LOCKED_ROOM)],
                 )
             )
@@ -1212,7 +1308,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.OUTSIDE_RED_ROOM,
             (_CAN_GLAIVE_WARP & _CAN_LIGHT_GLAIVE) |
             # With a bloom from the start.
-            ((_CAN_GLAIVE_WARP | _HAS_OCEAN | CanReachRegion(Region.FB_REFUGE)) & _CAN_BREAK_TIME & _CAN_BURST)
+            ((_CAN_GLAIVE_WARP | _HAS_OCEAN | CanReachRegion(Region.REFUGE.bloom())) & _CAN_BREAK_TIME & _CAN_BURST)
         ),
         (Location.LOWER_SPILLWAYS_SECRET, _CAN_RUPTURE & (_CAN_DOUBLE_JUMP | _CAN_BURST)),
         (
@@ -1229,9 +1325,16 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             Location.WINDMILL_103_THORNY_SECRET,
             _CAN_GRAPPLE & _TrickOr(LogicTrick.FALL_TO_WINDMILL_103_ROUTE, _CAN_RUPTURE) &
             # Laser barrier near WINDMILL_103_UNDERGROUND_SECRET.
-            (_CAN_GLAIVE_WARP | (_CAN_BURST & _CAN_BREAK_TIME & _HAS_OCEAN)) &
+            (
+                _CAN_GLAIVE_WARP |
+                (_CAN_BURST & _CAN_BREAK_TIME & (_HAS_OCEAN | CanReachRegion(Region.SKY.bloom()))) |
+                Filtered(
+                    _CAN_GLAIVE_GRAPPLE & (_CAN_DOUBLE_JUMP | _CAN_BURST),
+                    options=[_Trick(LogicTrick.JUMP_UNDER_WINDMILL_103_BARRIER)],
+                )
+            ) &
             # Getting up to the location.
-            (_HAS_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _HAS_FOLD))
+            (_HAS_GLAIVE & (_CAN_DOUBLE_JUMP | _CAN_BURST | _CAN_GLAIVE_WARP))
         ),
         (
             Location.INITIATION_SITE_CLIMB_MIDPOINT,
@@ -1297,7 +1400,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (
                 _HAS_GLAIVE |
                 (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | _CAN_GLAIVE_WARP)) |
-                (_CAN_BREAK_TIME & _CAN_BURST & _CAN_RUPTURE & CanReachRegion(Region.FB_REFUGE))
+                (_CAN_BREAK_TIME & _CAN_BURST & _CAN_RUPTURE & CanReachRegion(Region.REFUGE.bloom()))
             ) &
             # Getting past the broken pipe.
             (_HAS_OCEAN | _CAN_BURST | (_CAN_DOUBLE_JUMP & _CAN_WALL_JUMP))
@@ -1326,7 +1429,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
                 ) & _CAN_GRAPPLE & _CAN_BREAK_TIME & _CAN_BURST & _CAN_GLAIVE_WARP &
                 Filtered(
                     # Completing Vos's quests require Rupture, and Ocean allows reaching Tetsa and the Hermit quickly.
-                    _HAS_RUPTURE & _HAS_OCEAN,
+                    _CAN_RUPTURE & _HAS_OCEAN,
                     options=[OptionFilter(options.Goal, options.Goal.option_better_with_friends)],
                     filtered_resolution=True,
                 )
@@ -1361,7 +1464,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
             (
                 Location.Z_CATHEDRAL_SHOP_1,
                 (_CAN_JUMP_HIGHER_OR_OCEAN & _HAS_GLAIVE) |
-                (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.FB_CATHEDRAL_BACK)))
+                (_CAN_BREAK_TIME & _CAN_BURST & (_HAS_OCEAN | CanReachRegion(Region.CATHEDRAL_BACK.bloom())))
             ),
             (Location.Z_CATHEDRAL_SHOP_2, CanReachLocation(Location.Z_CATHEDRAL_SHOP_1)),
             (Location.Z_CATHEDRAL_DEPTHS_SHOP_1, _CAN_BURST & _CAN_BREAK_TIME & _CAN_GLAIVE_WARP),

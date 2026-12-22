@@ -1825,6 +1825,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                     [Item.GRAPPLE, Item.REVELATION_OF_UNBINDING, Item.GLAIVE, Item.THE_PATH],
                 ],
                 only_check_listed=True,
+                sweep_for_advancements=True,
             )
 
     def test_outside_red_room(self) -> None:

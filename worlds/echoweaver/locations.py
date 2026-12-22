@@ -368,6 +368,12 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
         Region.FORGOTTEN_ANNEX.oceanless(): [
             Location.FORGOTTEN_ANNEX_PLINTH,
         ],
+        Region.INITIATION_SITE: [
+            Location.BELOW_INITIATION_SITE,
+        ],
+        Region.INITIATION_SITE.oceanless(): [
+            Location.INITIATION_SITE_PLINTH,
+        ],
         Region.LAKE_CENTRAL: [
             Location.EAST_LAKE_DRAINABLE_CAVE,
             Location.EAST_LAKE_FLOODABLE_CAVE,
@@ -440,7 +446,6 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.RESERVOIR_ENTRANCE,
         ],
         Region.SKY: [
-            Location.BELOW_INITIATION_SITE,
             Location.EARLY_INITIATION_SITE_CLIMB,
             Location.INITIATION_SITE_CLIMB_MIDPOINT,
             Location.INITIATION_SITE_CLIMB_THORNY_SECRET,
@@ -448,9 +453,6 @@ def _create_regular_locations(world: EchoWeaverWorld) -> None:
             Location.WINDMILL_101_CLIMB,
             Location.WINDMILL_103_THORNY_SECRET,
             Location.WINDMILL_103_UNDERGROUND_SECRET,
-        ],
-        Region.SKY.oceanless(): [
-            Location.INITIATION_SITE_PLINTH,
         ],
         Region.SPILLWAYS_1: [
             Location.OUTSIDE_RED_ROOM,

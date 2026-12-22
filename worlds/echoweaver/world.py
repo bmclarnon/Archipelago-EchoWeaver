@@ -54,6 +54,9 @@ class EchoWeaverWorld(World):
     def get_filler_item_name(self) -> str:
         return items.get_random_filler_item_name(self)
 
+    def connect_entrances(self) -> None:
+        self._er_slot_data = regions.connect_entrances(self)
+
     def generate_basic(self) -> None:
         self._keypads = puzzles.get_keypads(self.random)
         self._frequencies = puzzles.get_frequencies(self.random)
@@ -61,7 +64,7 @@ class EchoWeaverWorld(World):
 
     def fill_slot_data(self) -> Mapping[str, Any]:
         damage_multiplier = self.options.damage_multiplier.value or 0.5
-        slot_data = self.options.as_dict("goal") | {
+        slot_data = self.options.as_dict("goal") | self._er_slot_data | {
             "damageMultiplier": damage_multiplier,
             "keypads": self._keypads,
             "frequencies": self._frequencies,
