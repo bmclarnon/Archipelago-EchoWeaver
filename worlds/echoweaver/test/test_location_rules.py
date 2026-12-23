@@ -1886,7 +1886,7 @@ class LocationRulesTest(EchoWeaverTestBase):
         self.assertAccessDependency(
             [Location.LOCKER_6],
             [
-                [Item.REVELATION_OF_TWIN_SIGHT, Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.GRAPPLE],
+                [Item.REVELATION_OF_TWIN_SIGHT, Item.GLAIVE, Item.REVELATION_OF_FOLDING, Item.GRAPPLE, Item.THE_PATH],
                 # As you need to get up twice, you'd need ocean to get a second bloom
                 [
                     Item.REVELATION_OF_TWIN_SIGHT,
@@ -1894,6 +1894,7 @@ class LocationRulesTest(EchoWeaverTestBase):
                     Item.REVELATION_OF_NEXUS,
                     Item.REVELATION_OF_UNBINDING,
                     Item.GLAIVE,
+                    Item.THE_PATH,
                 ],
             ],
             only_check_listed=True,
