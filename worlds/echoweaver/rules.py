@@ -1314,7 +1314,7 @@ def _set_all_location_rules(world: EchoWeaverWorld) -> None:
         (
             Location.LOCKER_6,
             # Require Twin Sight unless the trick is enabled.
-            _TrickOr(LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT, _CAN_LIGHT_GLAIVE) & (
+            _TrickOr(LogicTrick.LOCKER_6_WITHOUT_TWIN_SIGHT, _CAN_LIGHT_GLAIVE) & _HAS_THE_PATH & (
                 _CAN_GLAIVE_WARP |
                 # Breaking time and bursting with blooms from the start and Ocean.
                 (_CAN_BREAK_TIME & _CAN_BURST & _HAS_OCEAN)
